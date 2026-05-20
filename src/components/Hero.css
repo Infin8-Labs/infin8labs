@@ -165,12 +165,21 @@
 
 /* ---- Marquee Style ---- */
 .hero-marquee-wrapper {
-  overflow: hidden;
+  overflow-x: auto; 
+  overflow-y: hidden;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; 
+  
   position: relative;
   width: 100%;
   max-width: 650px;
   mask-image: linear-gradient(to right, transparent, #000 15%, #000 85%, transparent);
   -webkit-mask-image: linear-gradient(to right, transparent, #000 15%, #000 85%, transparent);
+}
+
+.hero-marquee-wrapper::-webkit-scrollbar {
+  display: none;
 }
 
 .hero-marquee-content {
@@ -207,6 +216,22 @@
   background: #6366f1;
   box-shadow: 0 0 8px #6366f1;
 }
+
+/* star Dispersion animation */
+@keyframes starDispersion {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(
+      calc(50px * (1 + 2 * (1 - 2 * (0.5 - random())))), 
+      calc(50px * (1 + 2 * (1 - 2 * (0.5 - random())))) 
+    ) scale(0.5);
+    opacity: 0;
+  }
+}
+
 
 /* ---- Typography ---- */
 .hero-title {
