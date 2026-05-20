@@ -1,6 +1,6 @@
 import { useRef, useEffect } from 'react';
 import './Hero.css';
-import { motion, useScroll, useTransform, useMotionValue, useSpring } from 'framer-motion';
+import { motion, useScroll, useTransform, useMotionValue, useSpring, Variants } from 'framer-motion';
 
 const services = [
   'Software Solutions',
@@ -201,12 +201,14 @@ export default function Hero() {
     };
   }, []);
 
-  const containerVariants = {
+  // Ikkada 'Variants' type add chesamu
+  const containerVariants: Variants = {
     hidden: {},
     visible: { transition: { staggerChildren: 0.12, delayChildren: 0.2 } },
   };
 
-  const wordVariants = {
+  // Ikkada kuda 'Variants' type add chesamu
+  const wordVariants: Variants = {
     hidden: { opacity: 0, y: 35, filter: 'blur(8px)' },
     visible: {
       opacity: 1,
