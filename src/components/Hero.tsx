@@ -71,7 +71,7 @@ export default function Hero() {
           vx: (Math.random() - 0.5) * 0.35,
           vy: (Math.random() - 0.5) * 0.35,
           radius: Math.random() * 2 + 0.5,
-          baseAlpha: Math.random() * 0.5 + 0.3 // Increased point base opacity for better presence
+          baseAlpha: Math.random() * 0.5 + 0.3 
         });
       }
     };
@@ -101,7 +101,6 @@ export default function Hero() {
 
     const drawLoop = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      // Increased max distance slightly for more frequent connections
       const maxDist = window.innerWidth < 768 ? 100 : 160;
 
       for (let i = 0; i < points.length; i++) {
@@ -132,7 +131,6 @@ export default function Hero() {
           const dist = Math.sqrt(dx * dx + dy * dy);
 
           if (dist < maxDist) {
-            // Amplified Alpha multiplier and set a solid line width for clear visibility
             const alpha = (1 - dist / maxDist) * 0.5; 
             ctx.beginPath();
             ctx.moveTo(p1.x, p1.y);
@@ -156,7 +154,7 @@ export default function Hero() {
     };
   }, [mouseX, mouseY]);
 
-  // --- Advanced Infinite Marquee Auto-Scroll Logic ---
+  // --- Advanced Infinite Marquee Auto-Scroll & Mouse Drag Logic ---
   useEffect(() => {
     const scrollContainer = scrollRef.current;
     const group = groupRef.current;
@@ -165,17 +163,48 @@ export default function Hero() {
     let animationId: number;
     let isInteracting = false;
     let scrollTimeout: ReturnType<typeof setTimeout>;
-    const gap = 16; 
-
-    const handleInteractStart = () => { isInteracting = true; };
-    const handleInteractEnd = () => { isInteracting = false; };
     
+    // Desktop Mouse Drag Variables
+    let isDown = false;
+    let startX: number;
+    let startScrollLeft: number;
+    
+    const gap = 16; 
+    let currentPos = scrollContainer.scrollLeft;
+
+    const handleInteractStart = (e: Event) => { 
+      isInteracting = true; 
+      if (e.type === 'mousedown') {
+        isDown = true;
+        startX = (e as MouseEvent).pageX - scrollContainer.offsetLeft;
+        startScrollLeft = scrollContainer.scrollLeft;
+      }
+    };
+    
+    const handleInteractEnd = () => { 
+      isInteracting = false; 
+      isDown = false;
+    };
+    
+    // Ee function dware Mouse tho pattukuni lagite scroll avutundhi
+    const handleMouseMove = (e: Event) => {
+      if (!isDown) return;
+      e.preventDefault();
+      const x = (e as MouseEvent).pageX - scrollContainer.offsetLeft;
+      const walk = (x - startX) * 1.5; // Drag sensitivity
+      scrollContainer.scrollLeft = startScrollLeft - walk;
+      currentPos = scrollContainer.scrollLeft; 
+    };
+
     const handleScroll = () => {
-      isInteracting = true;
-      clearTimeout(scrollTimeout);
-      scrollTimeout = setTimeout(() => {
-        isInteracting = false;
-      }, 150); 
+      if (!isDown) { // Mouse drag cheyyanappudu mathrame idi trigger avvali
+        isInteracting = true;
+        currentPos = scrollContainer.scrollLeft; 
+        clearTimeout(scrollTimeout);
+        scrollTimeout = setTimeout(() => {
+          isInteracting = false;
+        }, 150); 
+      }
     };
 
     scrollContainer.addEventListener('touchstart', handleInteractStart, { passive: true });
@@ -183,21 +212,32 @@ export default function Hero() {
     scrollContainer.addEventListener('mousedown', handleInteractStart);
     scrollContainer.addEventListener('mouseup', handleInteractEnd);
     scrollContainer.addEventListener('mouseleave', handleInteractEnd);
+    scrollContainer.addEventListener('mousemove', handleMouseMove); // drag support kosam
     scrollContainer.addEventListener('scroll', handleScroll, { passive: true });
 
     const step = () => {
       if (scrollContainer && group) {
         const resetPoint = group.offsetWidth + gap;
 
-        if (scrollContainer.scrollLeft >= resetPoint) {
-          scrollContainer.scrollLeft -= resetPoint; 
-        } 
-        else if (scrollContainer.scrollLeft <= 0 && isInteracting) {
-          scrollContainer.scrollLeft += resetPoint; 
+        // Position ni manual scroll tho sync chesthunnam
+        if (isInteracting) {
+          currentPos = scrollContainer.scrollLeft;
         }
 
+        // Circular Infinite Loop
+        if (currentPos >= resetPoint) {
+          currentPos -= resetPoint;
+          scrollContainer.scrollLeft = currentPos;
+        } 
+        else if (currentPos <= 0 && isInteracting) {
+          currentPos += resetPoint;
+          scrollContainer.scrollLeft = currentPos;
+        }
+
+        // Speed penchi, precision add chesamu so breaks/stuttering undadhu
         if (!isInteracting) {
-          scrollContainer.scrollLeft += 0.8;
+          currentPos += 1.5; // 0.8 nunchi 1.5 ki marchamu for faster & smoother motion
+          scrollContainer.scrollLeft = currentPos;
         }
       }
       animationId = requestAnimationFrame(step);
@@ -213,6 +253,7 @@ export default function Hero() {
       scrollContainer.removeEventListener('mousedown', handleInteractStart);
       scrollContainer.removeEventListener('mouseup', handleInteractEnd);
       scrollContainer.removeEventListener('mouseleave', handleInteractEnd);
+      scrollContainer.removeEventListener('mousemove', handleMouseMove);
       scrollContainer.removeEventListener('scroll', handleScroll);
     };
   }, []);
