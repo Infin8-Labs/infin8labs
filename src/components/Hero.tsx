@@ -1,6 +1,7 @@
 import { useRef, useEffect } from 'react';
 import './Hero.css';
 import { motion, useScroll, useTransform, useMotionValue, useSpring, type Variants } from 'framer-motion';
+
 const services = [
   'Software Solutions',
   'Data Engineering',
@@ -61,7 +62,7 @@ export default function Hero() {
 
     const initPoints = () => {
       const isMobile = window.innerWidth < 768;
-      const count = isMobile ? 40 : 85; // మొబైల్‌లో స్పేస్ నింపడానికి 40, డెస్క్‌టాప్‌లో 85 పాయింట్స్
+      const count = isMobile ? 40 : 85; 
       points = [];
       for (let i = 0; i < count; i++) {
         points.push({
@@ -70,7 +71,7 @@ export default function Hero() {
           vx: (Math.random() - 0.5) * 0.35,
           vy: (Math.random() - 0.5) * 0.35,
           radius: Math.random() * 2 + 0.5,
-          baseAlpha: Math.random() * 0.5 + 0.2
+          baseAlpha: Math.random() * 0.5 + 0.3 // Increased point base opacity for better presence
         });
       }
     };
@@ -100,19 +101,17 @@ export default function Hero() {
 
     const drawLoop = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const maxDist = window.innerWidth < 768 ? 90 : 130;
+      // Increased max distance slightly for more frequent connections
+      const maxDist = window.innerWidth < 768 ? 100 : 160;
 
-      // Draw lines & points
       for (let i = 0; i < points.length; i++) {
         const p1 = points[i];
         p1.x += p1.vx;
         p1.y += p1.vy;
 
-        // Boundary bounce
         if (p1.x < 0 || p1.x > canvas.width) p1.vx *= -1;
         if (p1.y < 0 || p1.y > canvas.height) p1.vy *= -1;
 
-        // Interaction with mouse pointer
         const dxMouse = mouse.x - p1.x;
         const dyMouse = mouse.y - p1.y;
         const distMouse = Math.sqrt(dxMouse * dxMouse + dyMouse * dyMouse);
@@ -121,13 +120,11 @@ export default function Hero() {
           p1.y -= (dyMouse / distMouse) * 0.3;
         }
 
-        // Draw individual star point
         ctx.beginPath();
         ctx.arc(p1.x, p1.y, p1.radius, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(165, 180, 252, ${p1.baseAlpha})`;
         ctx.fill();
 
-        // Check pairs for connection line
         for (let j = i + 1; j < points.length; j++) {
           const p2 = points[j];
           const dx = p1.x - p2.x;
@@ -135,13 +132,13 @@ export default function Hero() {
           const dist = Math.sqrt(dx * dx + dy * dy);
 
           if (dist < maxDist) {
-            const alpha = (1 - dist / maxDist) * 0.18;
+            // Amplified Alpha multiplier and set a solid line width for clear visibility
+            const alpha = (1 - dist / maxDist) * 0.5; 
             ctx.beginPath();
             ctx.moveTo(p1.x, p1.y);
             ctx.lineTo(p2.x, p2.y);
-            // Dynamic glowing gradient colors for line connections
             ctx.strokeStyle = `rgba(99, 102, 241, ${alpha})`;
-            ctx.lineWidth = 0.6;
+            ctx.lineWidth = 1.2; 
             ctx.stroke();
           }
         }
@@ -159,54 +156,72 @@ export default function Hero() {
     };
   }, [mouseX, mouseY]);
 
-  // Marquee auto-scroll effect
+  // --- Advanced Infinite Marquee Auto-Scroll Logic ---
   useEffect(() => {
     const scrollContainer = scrollRef.current;
     const group = groupRef.current;
     if (!scrollContainer || !group) return;
 
     let animationId: number;
-    let isTouching = false;
-    const gap = 12;
+    let isInteracting = false;
+    let scrollTimeout: ReturnType<typeof setTimeout>;
+    const gap = 16; 
 
-    const handleTouchStart = () => { isTouching = true; };
-    const handleTouchEnd = () => { setTimeout(() => { isTouching = false; }, 800); };
+    const handleInteractStart = () => { isInteracting = true; };
+    const handleInteractEnd = () => { isInteracting = false; };
+    
+    const handleScroll = () => {
+      isInteracting = true;
+      clearTimeout(scrollTimeout);
+      scrollTimeout = setTimeout(() => {
+        isInteracting = false;
+      }, 150); 
+    };
 
-    scrollContainer.addEventListener('touchstart', handleTouchStart, { passive: true });
-    scrollContainer.addEventListener('touchend', handleTouchEnd);
-    scrollContainer.addEventListener('mousedown', handleTouchStart);
-    scrollContainer.addEventListener('mouseup', handleTouchEnd);
-    scrollContainer.addEventListener('mouseleave', handleTouchEnd);
+    scrollContainer.addEventListener('touchstart', handleInteractStart, { passive: true });
+    scrollContainer.addEventListener('touchend', handleInteractEnd);
+    scrollContainer.addEventListener('mousedown', handleInteractStart);
+    scrollContainer.addEventListener('mouseup', handleInteractEnd);
+    scrollContainer.addEventListener('mouseleave', handleInteractEnd);
+    scrollContainer.addEventListener('scroll', handleScroll, { passive: true });
 
     const step = () => {
-      if (!isTouching && scrollContainer && group) {
-        scrollContainer.scrollLeft += 0.8;
+      if (scrollContainer && group) {
         const resetPoint = group.offsetWidth + gap;
+
         if (scrollContainer.scrollLeft >= resetPoint) {
-          scrollContainer.scrollLeft -= resetPoint;
+          scrollContainer.scrollLeft -= resetPoint; 
+        } 
+        else if (scrollContainer.scrollLeft <= 0 && isInteracting) {
+          scrollContainer.scrollLeft += resetPoint; 
+        }
+
+        if (!isInteracting) {
+          scrollContainer.scrollLeft += 0.8;
         }
       }
       animationId = requestAnimationFrame(step);
     };
+    
     animationId = requestAnimationFrame(step);
 
     return () => {
       cancelAnimationFrame(animationId);
-      scrollContainer.removeEventListener('touchstart', handleTouchStart);
-      scrollContainer.removeEventListener('touchend', handleTouchEnd);
-      scrollContainer.removeEventListener('mousedown', handleTouchStart);
-      scrollContainer.removeEventListener('mouseup', handleTouchEnd);
-      scrollContainer.removeEventListener('mouseleave', handleTouchEnd);
+      clearTimeout(scrollTimeout);
+      scrollContainer.removeEventListener('touchstart', handleInteractStart);
+      scrollContainer.removeEventListener('touchend', handleInteractEnd);
+      scrollContainer.removeEventListener('mousedown', handleInteractStart);
+      scrollContainer.removeEventListener('mouseup', handleInteractEnd);
+      scrollContainer.removeEventListener('mouseleave', handleInteractEnd);
+      scrollContainer.removeEventListener('scroll', handleScroll);
     };
   }, []);
 
-  // Ikkada 'Variants' type add chesamu
   const containerVariants: Variants = {
     hidden: {},
     visible: { transition: { staggerChildren: 0.12, delayChildren: 0.2 } },
   };
 
-  // Ikkada kuda 'Variants' type add chesamu
   const wordVariants: Variants = {
     hidden: { opacity: 0, y: 35, filter: 'blur(8px)' },
     visible: {
@@ -219,18 +234,15 @@ export default function Hero() {
 
   return (
     <section className="hero" ref={heroRef}>
-      {/* === Background Layer === */}
       <motion.div className="hero-background" style={{ y: backgroundY, opacity }}>
         <div className="wave wave1" />
         <div className="wave wave2" />
         <div className="wave wave3" />
 
-        {/* Interactive Mesh Lines Canvas */}
         <canvas ref={canvasRef} className="hero-mesh-canvas" />
 
         <motion.div className="mouse-gradient" style={{ left: gradientLeft, top: gradientTop }} />
 
-        {/* Shooting stars */}
         {shootingStars.map(ss => (
           <div
             key={ss.id}
@@ -245,7 +257,6 @@ export default function Hero() {
         ))}
       </motion.div>
 
-      {/* === Content Layer === */}
       <motion.div className="container hero-content" style={{ y: contentY }}>
         <motion.div
           className="hero-marquee-wrapper"
