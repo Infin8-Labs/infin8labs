@@ -1,7 +1,6 @@
 import { useRef, useEffect } from 'react';
 import './Hero.css';
-import { motion, useScroll, useTransform, useMotionValue, useSpring, Variants } from 'framer-motion';
-
+import { motion, useScroll, useTransform, useMotionValue, useSpring, type Variants } from 'framer-motion';
 const services = [
   'Software Solutions',
   'Data Engineering',
