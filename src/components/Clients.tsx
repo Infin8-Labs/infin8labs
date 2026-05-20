@@ -5,35 +5,43 @@ import { motion } from 'framer-motion';
 const clients = [
   {
     name: "Digiwood Technologies",
-    description: "Designed a Bank Analytic application and a secure login Authentication system using JWT tokens. Architected a data warehousing platform using Pandas to store data in PostgreSQL.",
+    description: "Designed a Bank Analytic application with real-time dashboards and a secure login authentication system using JWT tokens. Architected a scalable data warehousing platform leveraging Pandas and PostgreSQL.",
     color: "var(--colors-gradient-violet)"
   },
   {
     name: "Koteswarao (CA)",
-    description: "Developed an automated web scraping model and delivered several sophisticated data-related projects.",
+    description: "Developed an intelligent automated web scraping model for financial data aggregation and delivered multiple sophisticated data processing and reporting projects with actionable business insights.",
     color: "var(--colors-gradient-magenta)"
   },
   {
     name: "Sun Shine School",
-    description: "Provided professional Canva designs, template editing, and branding materials.",
+    description: "Provided professional-grade Canva designs, custom template editing, event posters, social media creatives, and comprehensive branding materials to establish a strong digital identity.",
     color: "var(--colors-gradient-orange)"
   },
   {
     name: "Dhatre Academy",
-    description: "Delivered professional-level subject training and consulting for their training institute.",
+    description: "Delivered professional-level subject training across multiple disciplines, curriculum consulting, and strategic guidance to enhance their training institute's course offerings and student outcomes.",
     color: "var(--colors-gradient-coral)"
   },
   {
     name: "Kumar (CA)",
-    description: "Managed application filling services for various platforms, including PMEGP and tax filing systems.",
+    description: "Managed end-to-end application filing services across government platforms including PMEGP, MSME registrations, GST returns, and income tax filing with complete documentation support.",
     color: "var(--colors-semantic-success)"
   },
   {
     name: "Nipun IT",
-    description: "Provided DBA Services managing MySQL databases, content modification projects, and complex data architecture.",
+    description: "Provided enterprise-grade DBA services managing MySQL databases, complex schema migrations, content modification projects, and designed scalable data architecture for growing workloads.",
     color: "var(--colors-accent-blue)"
   }
 ];
+
+const getFloatParams = (i: number) => ({
+  yAmp: 5 + (i % 3) * 2,
+  yOff: 3 + (i % 3) * 1.5,
+  rotAmp: 0.4 + (i % 4) * 0.25,
+  yDur: 4.5 + (i % 3) * 0.8,
+  rotDur: 5.5 + (i % 4) * 0.6,
+});
 
 export default function Clients() {
   const [isMobile, setIsMobile] = useState(false);
@@ -140,23 +148,43 @@ export default function Clients() {
           </div>
         ) : (
           <div className="clients-grid">
-            {clients.map((client, index) => (
-              <motion.div 
-                key={`grid-${index}`} 
-                className="client-card"
-                style={{ '--hover-color': client.color } as React.CSSProperties}
-                initial={{ opacity: 0, scale: 0.95 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-              >
-                <div className="smoke-effect" style={{ background: client.color }}></div>
-                <div className="client-content">
-                  <h3 className="headline">{client.name}</h3>
-                  <p className="body-regular">{client.description}</p>
-                </div>
-              </motion.div>
-            ))}
+            {clients.map((client, index) => {
+              const fp = getFloatParams(index);
+              return (
+                <motion.div
+                  key={`grid-${index}`}
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  whileInView={{ opacity: 1, scale: 1 }}
+                  viewport={{ once: true, margin: "-50px" }}
+                  transition={{ duration: 0.5, delay: index * 0.1 }}
+                >
+                  <motion.div
+                    className="client-card"
+                    style={{ '--hover-color': client.color, cursor: 'grab' } as React.CSSProperties}
+                    drag
+                    dragConstraints={{ top: -20, bottom: 20, left: -20, right: 20 }}
+                    dragElastic={0.15}
+                    dragTransition={{ bounceStiffness: 200, bounceDamping: 15 }}
+                    whileHover={{ scale: 1.03, transition: { type: "spring", stiffness: 300, damping: 20 } }}
+                    whileDrag={{ scale: 1.06, boxShadow: "0 20px 60px rgba(0,0,0,0.35)", transition: { type: "spring" } }}
+                    animate={{
+                      y: [0, -fp.yAmp, 0, fp.yOff, 0],
+                      rotate: [0, fp.rotAmp, 0, -fp.rotAmp, 0],
+                    }}
+                    transition={{
+                      y: { duration: fp.yDur, repeat: Infinity, ease: "easeInOut" },
+                      rotate: { duration: fp.rotDur, repeat: Infinity, ease: "easeInOut" },
+                    }}
+                  >
+                    <div className="smoke-effect" style={{ background: client.color }}></div>
+                    <div className="client-content">
+                      <h3 className="headline">{client.name}</h3>
+                      <p className="body-regular">{client.description}</p>
+                    </div>
+                  </motion.div>
+                </motion.div>
+              );
+            })}
           </div>
         )}
       </div>

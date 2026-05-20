@@ -10,8 +10,15 @@
 
 .services-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(3, 1fr);
   gap: var(--spacing-xl);
+  overflow: visible;
+}
+
+/* Entry animation wrapper — must stretch to fill grid cell */
+.services-grid > div {
+  display: flex;
+  flex-direction: column;
 }
 
 .service-card {
@@ -21,11 +28,10 @@
   flex-direction: column;
   gap: var(--spacing-md);
   color: var(--colors-ink);
-  transition: transform 0.3s ease;
-}
-
-.service-card:hover {
-  transform: translateY(-5px);
+  will-change: transform;
+  user-select: none;
+  -webkit-user-select: none;
+  flex: 1;
 }
 
 .surface-card {
@@ -72,4 +78,10 @@
   display: flex;
   justify-content: center;
   margin-top: var(--spacing-xl);
+}
+
+@media (max-width: 810px) {
+  .services-grid {
+    grid-template-columns: 1fr;
+  }
 }

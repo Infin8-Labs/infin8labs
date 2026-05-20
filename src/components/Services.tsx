@@ -6,53 +6,62 @@ import { Code, Aperture, Headphones, BookOpen, Sparkles, DollarSign, PenTool, Us
 const services = [
   {
     title: "Project Development",
-    description: "Customized software solutions, website development, and data-driven web scraping tools.",
+    description: "End-to-end software solutions — from custom web applications and enterprise portals to intelligent web scraping and automation tools built for scale.",
     icon: <Code size={24} />,
     color: "violet"
   },
   {
     title: "OpenAI & Emerging Tech",
-    description: "Specialized courses and integration of AI tools like ChatGPT, Gemini, and Agentic workflows.",
+    description: "Hands-on courses and production integration of cutting-edge AI — ChatGPT, Gemini, Agentic workflows, and custom LLM-powered automation pipelines.",
     icon: <Sparkles size={24} />,
     color: "magenta"
   },
   {
     title: "Snap On Wheels",
-    description: "A fully automated photo booth application for events, parties, and college fests.",
+    description: "A fully automated photo booth platform for events, college fests, and corporate gatherings — complete with instant prints, digital sharing, and branded overlays.",
     icon: <Aperture size={24} />,
     color: "orange"
   },
   {
     title: "Comprehensive Training",
-    description: "Courses on Python, Java, HTML, and frameworks like Django and REST API.",
+    description: "Industry-aligned courses on Python, Java, HTML, and modern frameworks like Django, Spring Boot, and REST APIs — designed for career-ready skill building.",
     icon: <BookOpen size={24} />,
     color: "coral"
   },
   {
     title: "Finance & Tally",
-    description: "Bookkeeping services, tax filing, and training on financial tools.",
+    description: "Professional bookkeeping, GST filing, income tax returns, and expert training on Tally, Excel, and other essential financial management tools.",
     icon: <DollarSign size={24} />,
     color: "violet"
   },
   {
     title: "Customer Support",
-    description: "Around-the-clock support and assistance for all your queries and technical issues.",
+    description: "Responsive, around-the-clock technical support and dedicated assistance to resolve queries, troubleshoot issues, and ensure seamless operations.",
     icon: <Headphones size={24} />,
     color: "magenta"
   },
   {
     title: "Creative Multimedia",
-    description: "High-quality content creation, video production, and modern website design.",
+    description: "Premium content creation, professional video production, motion graphics, and modern website design that elevates your brand's digital presence.",
     icon: <PenTool size={24} />,
     color: "orange"
   },
   {
     title: "Collaborative Culture",
-    description: "A supportive environment fostering creativity, innovation, and long-term partnerships.",
+    description: "A supportive ecosystem that fosters creativity, cross-functional innovation, and long-term partnerships — empowering teams to deliver their best work.",
     icon: <Users size={24} />,
     color: "coral"
   }
 ];
+
+// Generate unique float parameters per card index
+const getFloatParams = (i: number) => ({
+  yAmplitude: 6 + (i % 3) * 2,
+  yOffset: 3 + (i % 3),
+  rotAmplitude: 0.5 + (i % 4) * 0.3,
+  yDuration: 4 + (i % 3) * 0.7,
+  rotDuration: 5 + (i % 4) * 0.5,
+});
 
 export default function Services() {
   const [isMobile, setIsMobile] = useState(false);
@@ -81,20 +90,41 @@ export default function Services() {
         
         <div className="services-grid">
           <AnimatePresence>
-            {displayedServices.map((svc, index) => (
-              <motion.div 
-                key={svc.title}
-                className={`service-card ${svc.color !== 'surface' ? 'gradient-spotlight-' + svc.color : 'surface-card'}`}
-                initial={{ opacity: 0, y: 30, scale: 0.95 }}
-                animate={{ opacity: 1, y: 0, scale: 1, height: 'auto' }}
-                exit={{ opacity: 0, scale: 0.9, height: 0, padding: 0, margin: 0, overflow: 'hidden', transition: { duration: 0.4 } }}
-                transition={{ duration: 0.4, delay: index * 0.05 }}
-              >
-                <div className="service-icon">{svc.icon}</div>
-                <h3 className="headline">{svc.title}</h3>
-                <p className="body-regular">{svc.description}</p>
-              </motion.div>
-            ))}
+            {displayedServices.map((svc, index) => {
+              const fp = getFloatParams(index);
+              return (
+                <motion.div
+                  key={svc.title}
+                  initial={{ opacity: 0, y: 30, scale: 0.95 }}
+                  animate={{ opacity: 1, y: 0, scale: 1, height: 'auto' }}
+                  exit={{ opacity: 0, scale: 0.9, height: 0, padding: 0, margin: 0, overflow: 'hidden', transition: { duration: 0.4 } }}
+                  transition={{ duration: 0.4, delay: index * 0.05 }}
+                >
+                  <motion.div
+                    className={`service-card ${svc.color !== 'surface' ? 'gradient-spotlight-' + svc.color : 'surface-card'}`}
+                    drag={!isMobile}
+                    dragConstraints={{ top: -25, bottom: 25, left: -25, right: 25 }}
+                    dragElastic={0.15}
+                    dragTransition={{ bounceStiffness: 200, bounceDamping: 15 }}
+                    whileHover={{ scale: 1.04, transition: { type: "spring", stiffness: 300, damping: 20 } }}
+                    whileDrag={{ scale: 1.07, boxShadow: "0 25px 60px rgba(0,0,0,0.35)", transition: { type: "spring" } }}
+                    animate={{
+                      y: [0, -fp.yAmplitude, 0, fp.yOffset, 0],
+                      rotate: [0, fp.rotAmplitude, 0, -fp.rotAmplitude, 0],
+                    }}
+                    transition={{
+                      y: { duration: fp.yDuration, repeat: Infinity, ease: "easeInOut" },
+                      rotate: { duration: fp.rotDuration, repeat: Infinity, ease: "easeInOut" },
+                    }}
+                    style={{ cursor: 'grab' }}
+                  >
+                    <div className="service-icon">{svc.icon}</div>
+                    <h3 className="headline">{svc.title}</h3>
+                    <p className="body-regular">{svc.description}</p>
+                  </motion.div>
+                </motion.div>
+              );
+            })}
           </AnimatePresence>
         </div>
 

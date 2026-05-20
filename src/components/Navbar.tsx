@@ -17,7 +17,11 @@ export default function Navbar() {
     <nav className="top-nav glass-effect">
       <div className="container nav-content">
         <a href="/" className="logo">
-          <img src="/logo-text.png" alt="Infin8 Labs" className="nav-logo-img" />
+          <img 
+            src={theme === 'dark' ? '/logo-text.png' : '/logo-text1.png'} 
+            alt="Infin8 Labs" 
+            className="nav-logo-img" 
+          />
         </a>
         <div className="nav-links body-sm">
           <a href="#services">Services</a>

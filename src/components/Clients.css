@@ -1,7 +1,14 @@
 .clients-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(3, 1fr);
   gap: var(--spacing-xl);
+  overflow: visible;
+}
+
+/* Entry animation wrapper — must stretch to fill grid cell */
+.clients-grid > div {
+  display: flex;
+  flex-direction: column;
 }
 
 .client-card {
@@ -12,6 +19,9 @@
   transition: border-color 0.3s;
   position: relative;
   overflow: hidden;
+  flex: 1;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .client-card:hover {
@@ -59,19 +69,38 @@
   color: var(--colors-ink-muted);
 }
 
-/* Marquee Styles for Mobile */
 .marquee-wrapper {
   overflow-x: auto;
   overflow-y: hidden;
   position: relative;
   width: 100%;
   padding: var(--spacing-lg) 0;
-  /* Add slight gradient fade to the edges */
-  mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
-  -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
   scroll-behavior: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none; /* Hide scrollbar Firefox */
+}
+
+@media (max-width: 810px) {
+  .marquee-wrapper {
+    width: calc(100% + 2 * var(--spacing-xl));
+    margin-left: calc(-1 * var(--spacing-xl));
+    margin-right: calc(-1 * var(--spacing-xl));
+    left: auto;
+    right: auto;
+  }
+  .marquee-content {
+    padding: 0 var(--spacing-xl);
+  }
+}
+@media (max-width: 480px) {
+  .marquee-wrapper {
+    width: calc(100% + 2 * var(--spacing-md));
+    margin-left: calc(-1 * var(--spacing-md));
+    margin-right: calc(-1 * var(--spacing-md));
+  }
+  .marquee-content {
+    padding: 0 var(--spacing-md);
+  }
 }
 
 .marquee-wrapper::-webkit-scrollbar {
@@ -93,5 +122,11 @@
   width: 300px; /* Fixed width for mobile cards to prevent layout shifts */
   flex-shrink: 0;
   white-space: normal;
+}
+
+@media (max-width: 810px) {
+  .clients-grid {
+    grid-template-columns: 1fr;
+  }
 }
 

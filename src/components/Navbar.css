@@ -118,3 +118,24 @@
     display: none;
   }
 }
+
+@media (max-width: 480px) {
+  .top-nav {
+    height: 52px;
+  }
+  .nav-logo-img {
+    height: 18px;
+    max-width: 105px;
+  }
+  .button-primary {
+    font-size: 12px;
+    padding: 7px 12px;
+  }
+  .button-icon-circular {
+    width: 32px;
+    height: 32px;
+  }
+  .nav-actions {
+    gap: var(--spacing-xs);
+  }
+}

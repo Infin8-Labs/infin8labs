@@ -77,13 +77,25 @@
 }
 
 html, body {
+  width: 100%;
+  min-height: 100%;
+  max-width: 100%;
   background-color: var(--colors-canvas);
   color: var(--colors-ink);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+  position: relative;
   transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+#root, .app {
+  width: 100%;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
 }
 
 /* Lenis smooth scroll optimization */
@@ -198,6 +210,7 @@ a:hover {
 
 /* Utilities */
 .container {
+  width: 100%;
   max-width: 1199px;
   margin: 0 auto;
   padding: 0 var(--spacing-xl);
@@ -213,6 +226,58 @@ a:hover {
   .display-lg { font-size: 36px; letter-spacing: -1.8px; }
   .display-md { font-size: 28px; letter-spacing: -0.8px; }
   .section-padding { padding: 64px 0; }
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: 0 var(--spacing-md);
+  }
+  .display-xxl {
+    font-size: 56px;
+    letter-spacing: -2.5px;
+    line-height: 1.05;
+  }
+  .display-xl {
+    font-size: 34px;
+    letter-spacing: -1.2px;
+    line-height: 1.15;
+  }
+  .display-lg {
+    font-size: 28px;
+    letter-spacing: -1.0px;
+    line-height: 1.2;
+  }
+  .display-md {
+    font-size: 22px;
+    letter-spacing: -0.5px;
+    line-height: 1.25;
+  }
+  .subhead {
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .body-lg {
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .section-padding {
+    padding: 48px 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .display-xxl {
+    font-size: 46px;
+    letter-spacing: -1.8px;
+    line-height: 1.05;
+  }
+  .display-xl {
+    font-size: 32px;
+    letter-spacing: -1.2px;
+  }
+  .subhead {
+    font-size: 14.5px;
+  }
 }
 
 /* Specific component classes to keep React files clean */
