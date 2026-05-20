@@ -3,7 +3,6 @@
    ============================================ */
 
 :root {
-  /* Dark Theme Variables */
   --hero-bg-canvas: #030014;
   --hero-text-main: #ffffff;
   --hero-text-muted: #94a3b8;
@@ -22,7 +21,6 @@
 }
 
 [data-theme='light'] {
-  /* Light Theme Variables — High Contrast Premium Look */
   --hero-bg-canvas: #f8fafc; 
   --hero-text-main: #0f172a; 
   --hero-text-muted: #475569; 
@@ -51,7 +49,6 @@
   box-sizing: border-box;
 }
 
-/* ---- Background & Interactive Canvas ---- */
 .hero-background {
   position: absolute;
   top: 0;
@@ -73,7 +70,6 @@
   pointer-events: none;
 }
 
-/* Aurora waves */
 .wave {
   position: absolute;
   filter: blur(100px);
@@ -119,7 +115,6 @@
   z-index: 2;
 }
 
-/* ---- Shooting Stars ---- */
 .shooting-star {
   position: absolute;
   width: 100px;
@@ -149,7 +144,6 @@
   100% { transform: translate3d(-500px, 202px, 0) rotate(-22deg); opacity: 0; width: 0px; }
 }
 
-/* ---- Content & Text ---- */
 .hero-content {
   position: relative;
   z-index: 3;
@@ -162,34 +156,32 @@
   gap: 32px;
 }
 
-/* ---- Marquee Style ---- */
+/* ---- NEW GPU ACCELERATED MARQUEE STYLE ---- */
 .hero-marquee-wrapper {
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none; 
+  overflow: hidden; /* No scrollbars! */
   position: relative;
   width: 100%;
   max-width: 650px;
   mask-image: linear-gradient(to right, transparent, #000 15%, #000 85%, transparent);
   -webkit-mask-image: linear-gradient(to right, transparent, #000 15%, #000 85%, transparent);
+  
+  /* Critical for Drag Selection Bug */
+  user-select: none; 
+  -webkit-user-select: none;
+  touch-action: pan-y; /* Vertical scroll allowed, horizontal swipe blocked natively */
+  cursor: grab;
 }
 
-.hero-marquee-wrapper::-webkit-scrollbar {
-  display: none;
+.hero-marquee-wrapper:active {
+  cursor: grabbing;
 }
 
 .hero-marquee-content {
   display: flex;
   gap: 16px;
   width: max-content;
-  cursor: grab;
-  /* Added padding to prevent hover cutoff */
-  padding: 15px 5px; 
-}
-
-.hero-marquee-content:active {
-  cursor: grabbing;
+  padding: 15px 5px;
+  will-change: transform; /* Boosts speed & smoothness */
 }
 
 .hero-marquee-group {
@@ -213,7 +205,6 @@
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Hover Animation for Marquee Items */
 .hero-marquee-item:hover {
   transform: translateY(-3px) scale(1.03);
   background: rgba(99, 102, 241, 0.15);
@@ -243,7 +234,6 @@
   transform: scale(1.5);
 }
 
-/* ---- Typography ---- */
 .hero-title {
   font-size: 4.85rem;
   font-weight: 700;
@@ -282,7 +272,6 @@
   transition: color 0.4s ease;
 }
 
-/* ---- Buttons Layout ---- */
 .hero-actions {
   display: flex;
   align-items: center;
@@ -345,10 +334,6 @@
   background: rgba(255, 255, 255, 0.08);
 }
 
-/* ============================================
-   RESPONSIVE — PERFECT SMALL SCREEN FIXES
-   ============================================ */
-
 @media (max-width: 768px) {
   .hero {
     min-height: 100vh;
@@ -356,50 +341,15 @@
     padding-top: 100px;
     padding-bottom: 60px;
   }
-
-  .hero-content {
-    gap: 40px; 
-  }
-
-  .hero-title {
-    font-size: 2.85rem;
-    line-height: 1.15;
-  }
-
-  .hero-subtitle {
-    font-size: 15px;
-    line-height: 1.65;
-    max-width: 90%;
-  }
-
-  .hero-actions {
-    flex-direction: column;
-    width: 100%;
-    align-items: center;
-    gap: 14px;
-  }
-
-  .hero-actions > a {
-    width: 100%;
-    max-width: 240px; 
-    padding: 14px 20px;
-    justify-content: center;
-    box-sizing: border-box;
-    font-size: 14px;
-  }
+  .hero-content { gap: 40px; }
+  .hero-title { font-size: 2.85rem; line-height: 1.15; }
+  .hero-subtitle { font-size: 15px; line-height: 1.65; max-width: 90%; }
+  .hero-actions { flex-direction: column; width: 100%; align-items: center; gap: 14px; }
+  .hero-actions > a { width: 100%; max-width: 240px; padding: 14px 20px; justify-content: center; box-sizing: border-box; font-size: 14px; }
 }
 
 @media (max-width: 480px) {
-  .hero {
-    padding-top: 90px;
-    padding-bottom: 40px;
-  }
-
-  .hero-content {
-    gap: 32px; 
-  }
-
-  .hero-title {
-    font-size: 2.4rem;
-  }
+  .hero { padding-top: 90px; padding-bottom: 40px; }
+  .hero-content { gap: 32px; }
+  .hero-title { font-size: 2.4rem; }
 }

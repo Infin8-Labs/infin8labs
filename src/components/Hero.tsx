@@ -27,8 +27,8 @@ const titleWords = ['We', 'build', 'digital', 'excellence.'];
 export default function Hero() {
   const heroRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const groupRef = useRef<HTMLDivElement>(null);
+  // trackRef kotha element ga use chestunnam smooth scrolling kosam
+  const trackRef = useRef<HTMLDivElement>(null);
 
   const { scrollY } = useScroll();
   const backgroundY = useTransform(scrollY, [0, 1000], ['0%', '30%']);
@@ -86,17 +86,8 @@ export default function Hero() {
       }
     };
 
-    const handleTouchMove = (e: TouchEvent) => {
-      if (e.touches.length > 0) {
-        mouse.x = e.touches[0].clientX;
-        mouse.y = e.touches[0].clientY;
-      }
-    };
-
     window.addEventListener('resize', resizeCanvas);
     window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('touchmove', handleTouchMove, { passive: true });
-    
     resizeCanvas();
 
     const drawLoop = () => {
@@ -111,14 +102,6 @@ export default function Hero() {
         if (p1.x < 0 || p1.x > canvas.width) p1.vx *= -1;
         if (p1.y < 0 || p1.y > canvas.height) p1.vy *= -1;
 
-        const dxMouse = mouse.x - p1.x;
-        const dyMouse = mouse.y - p1.y;
-        const distMouse = Math.sqrt(dxMouse * dxMouse + dyMouse * dyMouse);
-        if (distMouse < 180) {
-          p1.x -= (dxMouse / distMouse) * 0.3;
-          p1.y -= (dyMouse / distMouse) * 0.3;
-        }
-
         ctx.beginPath();
         ctx.arc(p1.x, p1.y, p1.radius, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(165, 180, 252, ${p1.baseAlpha})`;
@@ -126,16 +109,13 @@ export default function Hero() {
 
         for (let j = i + 1; j < points.length; j++) {
           const p2 = points[j];
-          const dx = p1.x - p2.x;
-          const dy = p1.y - p2.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
+          const dist = Math.sqrt((p1.x - p2.x)**2 + (p1.y - p2.y)**2);
 
           if (dist < maxDist) {
-            const alpha = (1 - dist / maxDist) * 0.5; 
             ctx.beginPath();
             ctx.moveTo(p1.x, p1.y);
             ctx.lineTo(p2.x, p2.y);
-            ctx.strokeStyle = `rgba(99, 102, 241, ${alpha})`;
+            ctx.strokeStyle = `rgba(99, 102, 241, ${(1 - dist / maxDist) * 0.5})`;
             ctx.lineWidth = 1.2; 
             ctx.stroke();
           }
@@ -149,112 +129,88 @@ export default function Hero() {
     return () => {
       window.removeEventListener('resize', resizeCanvas);
       window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('touchmove', handleTouchMove);
       cancelAnimationFrame(animationFrameId);
     };
   }, [mouseX, mouseY]);
 
-  // --- Advanced Infinite Marquee Auto-Scroll & Mouse Drag Logic ---
+  // --- NEW: 100% Smooth GPU & Momentum Marquee Engine ---
   useEffect(() => {
-    const scrollContainer = scrollRef.current;
-    const group = groupRef.current;
-    if (!scrollContainer || !group) return;
+    const track = trackRef.current;
+    if (!track) return;
+
+    // Oka group width theesukuni perfect loop chestham
+    const group = track.querySelector('.hero-marquee-group') as HTMLElement;
+    if (!group) return;
 
     let animationId: number;
-    let isInteracting = false;
-    let scrollTimeout: ReturnType<typeof setTimeout>;
+    let currentX = 0;
+    let isDragging = false;
+    let prevX = 0;
+    let velocity = 0;
     
-    // Desktop Mouse Drag Variables
-    let isDown = false;
-    let startX: number;
-    let startScrollLeft: number;
-    
-    const gap = 16; 
-    let currentPos = scrollContainer.scrollLeft;
+    // Default Animation Speed
+    const autoSpeed = 0.8; 
 
-    const handleInteractStart = (e: Event) => { 
-      isInteracting = true; 
-      if (e.type === 'mousedown') {
-        isDown = true;
-        startX = (e as MouseEvent).pageX - scrollContainer.offsetLeft;
-        startScrollLeft = scrollContainer.scrollLeft;
-      }
-    };
-    
-    const handleInteractEnd = () => { 
-      isInteracting = false; 
-      isDown = false;
-    };
-    
-    // Ee function dware Mouse tho pattukuni lagite scroll avutundhi
-    const handleMouseMove = (e: Event) => {
-      if (!isDown) return;
-      e.preventDefault();
-      const x = (e as MouseEvent).pageX - scrollContainer.offsetLeft;
-      const walk = (x - startX) * 1.5; // Drag sensitivity
-      scrollContainer.scrollLeft = startScrollLeft - walk;
-      currentPos = scrollContainer.scrollLeft; 
-    };
+    const render = () => {
+      const trackWidth = group.offsetWidth + 16; // 16px is the gap
 
-    const handleScroll = () => {
-      if (!isDown) { // Mouse drag cheyyanappudu mathrame idi trigger avvali
-        isInteracting = true;
-        currentPos = scrollContainer.scrollLeft; 
-        clearTimeout(scrollTimeout);
-        scrollTimeout = setTimeout(() => {
-          isInteracting = false;
-        }, 150); 
-      }
-    };
-
-    scrollContainer.addEventListener('touchstart', handleInteractStart, { passive: true });
-    scrollContainer.addEventListener('touchend', handleInteractEnd);
-    scrollContainer.addEventListener('mousedown', handleInteractStart);
-    scrollContainer.addEventListener('mouseup', handleInteractEnd);
-    scrollContainer.addEventListener('mouseleave', handleInteractEnd);
-    scrollContainer.addEventListener('mousemove', handleMouseMove); // drag support kosam
-    scrollContainer.addEventListener('scroll', handleScroll, { passive: true });
-
-    const step = () => {
-      if (scrollContainer && group) {
-        const resetPoint = group.offsetWidth + gap;
-
-        // Position ni manual scroll tho sync chesthunnam
-        if (isInteracting) {
-          currentPos = scrollContainer.scrollLeft;
-        }
-
-        // Circular Infinite Loop
-        if (currentPos >= resetPoint) {
-          currentPos -= resetPoint;
-          scrollContainer.scrollLeft = currentPos;
-        } 
-        else if (currentPos <= 0 && isInteracting) {
-          currentPos += resetPoint;
-          scrollContainer.scrollLeft = currentPos;
-        }
-
-        // Speed penchi, precision add chesamu so breaks/stuttering undadhu
-        if (!isInteracting) {
-          currentPos += 1.5; // 0.8 nunchi 1.5 ki marchamu for faster & smoother motion
-          scrollContainer.scrollLeft = currentPos;
+      // Drag cheyyanappudu Auto Scroll & Momentum
+      if (!isDragging) {
+        if (Math.abs(velocity) > 0.5) {
+          currentX += velocity;
+          velocity *= 0.94; // Friction to slow down smoothly
+        } else {
+          velocity = 0;
+          currentX -= autoSpeed; // Normal constant speed
         }
       }
-      animationId = requestAnimationFrame(step);
+
+      // Infinite Loop Bounds
+      if (currentX <= -trackWidth) {
+        currentX += trackWidth;
+      } else if (currentX > 0) {
+        currentX -= trackWidth;
+      }
+
+      // translate3d use cheyyadam valla sub-pixel rendering perfect ga ayyi jerks ravu
+      track.style.transform = `translate3d(${currentX}px, 0, 0)`;
+      animationId = requestAnimationFrame(render);
     };
-    
-    animationId = requestAnimationFrame(step);
+
+    render();
+
+    // PointerEvents handle both Mouse and Touch naturally
+    const handlePointerDown = (e: PointerEvent) => {
+      isDragging = true;
+      prevX = e.clientX;
+      velocity = 0;
+      track.setPointerCapture(e.pointerId); // Stops drag from breaking if mouse leaves
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      if (!isDragging) return;
+      const deltaX = e.clientX - prevX;
+      currentX += deltaX;
+      velocity = deltaX; // Save speed for momentum
+      prevX = e.clientX;
+    };
+
+    const handlePointerUp = (e: PointerEvent) => {
+      isDragging = false;
+      track.releasePointerCapture(e.pointerId);
+    };
+
+    track.addEventListener('pointerdown', handlePointerDown);
+    track.addEventListener('pointermove', handlePointerMove);
+    track.addEventListener('pointerup', handlePointerUp);
+    track.addEventListener('pointercancel', handlePointerUp);
 
     return () => {
       cancelAnimationFrame(animationId);
-      clearTimeout(scrollTimeout);
-      scrollContainer.removeEventListener('touchstart', handleInteractStart);
-      scrollContainer.removeEventListener('touchend', handleInteractEnd);
-      scrollContainer.removeEventListener('mousedown', handleInteractStart);
-      scrollContainer.removeEventListener('mouseup', handleInteractEnd);
-      scrollContainer.removeEventListener('mouseleave', handleInteractEnd);
-      scrollContainer.removeEventListener('mousemove', handleMouseMove);
-      scrollContainer.removeEventListener('scroll', handleScroll);
+      track.removeEventListener('pointerdown', handlePointerDown);
+      track.removeEventListener('pointermove', handlePointerMove);
+      track.removeEventListener('pointerup', handlePointerUp);
+      track.removeEventListener('pointercancel', handlePointerUp);
     };
   }, []);
 
@@ -301,15 +257,16 @@ export default function Hero() {
       <motion.div className="container hero-content" style={{ y: contentY }}>
         <motion.div
           className="hero-marquee-wrapper"
-          ref={scrollRef}
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.1 }}
+          onDragStart={(e) => e.preventDefault()} // Selection fallback
         >
-          <div className="hero-marquee-content">
-            <div className="hero-marquee-group" ref={groupRef}>
+          {/* Track Ref ikkada vaadam */}
+          <div className="hero-marquee-content" ref={trackRef}>
+            <div className="hero-marquee-group">
               {services.map((svc, i) => (
-                <span key={`svc1-${i}`} className="hero-marquee-item">
+                <span key={`svc1-${i}`} className="hero-marquee-item" draggable={false}>
                   <span className="hero-marquee-dot" />
                   {svc}
                 </span>
@@ -317,7 +274,7 @@ export default function Hero() {
             </div>
             <div className="hero-marquee-group">
               {services.map((svc, i) => (
-                <span key={`svc2-${i}`} className="hero-marquee-item">
+                <span key={`svc2-${i}`} className="hero-marquee-item" draggable={false}>
                   <span className="hero-marquee-dot" />
                   {svc}
                 </span>
