@@ -99,46 +99,167 @@
   margin-top: 4px;
 }
 
+/* ---------- Screens: a browser window with a phone in front ---------- */
+
+.work {
+  --device-bar: #0f2c33;
+  --device-url: #173d45;
+  --device-dot: #2f5d65;
+  --device-edge: rgba(227, 241, 239, 0.1);
+  --device-shadow: rgba(0, 0, 0, 0.55);
+}
+
+[data-theme='light'] .work {
+  --device-bar: #f4f8f8;
+  --device-url: #e3eded;
+  --device-dot: #c3d4d4;
+  --device-edge: rgba(6, 42, 48, 0.12);
+  --device-shadow: rgba(6, 42, 48, 0.28);
+}
+
 .work-media {
   position: relative;
   display: grid;
   place-items: center;
+  min-width: 0;
   min-height: 0;
-  padding: clamp(18px, 4%, 36px);
+  padding: clamp(16px, 5.5%, 44px) clamp(16px, 5.5%, 44px) clamp(24px, 8%, 60px);
   border-radius: var(--r-lg);
   overflow: hidden;
   background:
-    radial-gradient(70% 65% at 50% 55%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 72%),
+    radial-gradient(70% 70% at 55% 60%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 72%),
     var(--raised-2);
   border: 1px solid var(--line);
 }
 
-.work-stack:not(.is-stacked) .work-media {
-  aspect-ratio: 4 / 3;
+/* When stacked the card has a fixed height, so fit the screens to it. */
+.work-stack.is-stacked .work-media {
+  container-type: size;
 }
 
-.work-media-inner {
+.work-devices {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  aspect-ratio: 1.17;
+}
+
+.work-stack.is-stacked .work-devices {
+  width: min(100%, calc(100cqh * 1.17));
+}
+
+.device-browser {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 88%;
+  overflow: hidden;
+  border-radius: 1.6cqi;
+  background: var(--device-bar);
+  box-shadow:
+    0 0 0 1px var(--device-edge),
+    0 2.6cqi 6cqi -2cqi var(--device-shadow);
+  transition: translate 0.9s var(--ease-out);
+}
+
+.device-bar {
+  display: flex;
+  align-items: center;
+  gap: 1.6cqi;
+  height: 4.4cqi;
+  padding-inline: 1.7cqi;
+  border-bottom: 1px solid var(--device-edge);
+}
+
+.device-dots {
+  display: flex;
+  flex: none;
+  gap: 0.75cqi;
+}
+
+.device-dots i {
+  display: block;
+  width: 1.05cqi;
+  height: 1.05cqi;
+  border-radius: 50%;
+  background: var(--device-dot);
+}
+
+.device-url {
+  flex: 0 1 50%;
   min-width: 0;
+  height: 2.7cqi;
+  margin-inline: auto;
+  translate: -3cqi 0; /* centre on the window, not on the space after the dots */
   display: grid;
   place-items: center;
+  padding-inline: 1.6cqi;
+  border-radius: 99px;
+  background: var(--device-url);
+  color: var(--ink-2);
+  font-size: 1.45cqi;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Too small to read on phones: keep the address pill, drop the text. */
+@container (width < 400px) {
+  .device-url {
+    font-size: 0;
+  }
+}
+
+.device-browser img {
+  display: block;
   width: 100%;
-  height: 100%;
-  min-height: 0;
-}
-
-.work-media img {
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
   height: auto;
-  object-fit: contain;
-  border-radius: 12px;
-  box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.55);
-  transition: transform 0.9s var(--ease-out);
 }
 
-.work-card:hover .work-media img {
-  transform: scale(1.025);
+.device-phone {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 29%;
+  padding: 1cqi;
+  border-radius: 5.3cqi;
+  background: #061013;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 0 0 1px var(--device-edge),
+    0 3cqi 7cqi -2cqi var(--device-shadow);
+  transition: translate 0.9s var(--ease-out);
+}
+
+/* The camera pill at the top of the screen. */
+.device-phone::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 2.5cqi;
+  left: 50%;
+  width: 7.4cqi;
+  height: 2cqi;
+  translate: -50% 0;
+  border-radius: 99px;
+  background: #061013;
+}
+
+.device-phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4.3cqi;
+}
+
+@media (hover: hover) {
+  .work-card:hover .device-browser {
+    translate: 0 -0.8cqi;
+  }
+  .work-card:hover .device-phone {
+    translate: 0 -2.4cqi;
+  }
 }
 
 /* ---------- Not stacked: tablet and phone ---------- */

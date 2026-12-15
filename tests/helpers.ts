@@ -46,9 +46,15 @@ export function watchForProblems(page: Page) {
 }
 
 export const LIVE_PROJECTS = [
-  { name: 'SnapOnWheels', href: 'https://snaponwheels.in/' },
-  { name: 'SnapOnn', href: 'https://snaponn.vercel.app/' },
-  { name: 'MM Website', href: 'https://mm-website-gules.vercel.app/' },
+  { name: 'SnapOnWheels', href: 'https://snaponwheels.in/', domain: 'snaponwheels.in' },
+  { name: 'Tenent', href: 'https://tenent.jntuhostelkhastalu.workers.dev/', domain: 'tenent.jntuhostelkhastalu.workers.dev' },
+  {
+    name: 'Akshayaseva',
+    href: 'https://akshayapatra.jntuhostelkhastalu.workers.dev/',
+    domain: 'akshayapatra.jntuhostelkhastalu.workers.dev',
+  },
+  { name: 'SnapOnn', href: 'https://snaponn.vercel.app/', domain: 'snaponn.vercel.app' },
+  { name: 'MM Website', href: 'https://mm-website-gules.vercel.app/', domain: 'mm-website-gules.vercel.app' },
 ];
 
 export const SERVICES = [

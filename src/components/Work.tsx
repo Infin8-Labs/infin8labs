@@ -18,9 +18,12 @@ function WorkCard({ project, index, total, progress, stacked }: CardProps) {
   const targetScale = 1 - (total - 1 - index) * 0.045;
   const scale = useTransform(progress, [index / total, 1], [1, targetScale]);
 
+  // The browser and the phone drift at different speeds, so the pair reads as two layers.
   const mediaRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress: mediaProgress } = useScroll({ target: mediaRef, offset: ['start end', 'end start'] });
-  const imageY = useTransform(mediaProgress, [0, 1], ['-5%', '5%']);
+  const browserY = useTransform(mediaProgress, [0, 1], ['-3%', '3%']);
+  const phoneY = useTransform(mediaProgress, [0, 1], ['6%', '-6%']);
+  const { desktop, phone } = project.screens;
 
   const itemStyle = stacked ? { top: `calc(var(--nav-h) + 24px + ${index * 18}px)` } : undefined;
 
@@ -72,18 +75,42 @@ function WorkCard({ project, index, total, progress, stacked }: CardProps) {
         </div>
 
         <div className="work-media" ref={mediaRef}>
-          <motion.div className="work-media-inner" style={{ y: imageY }}>
-            <img
-              src={project.image.src}
-              srcSet={project.image.srcSet}
-              sizes="(min-width: 960px) 640px, 92vw"
-              width={project.image.width}
-              height={project.image.height}
-              alt={project.image.alt}
-              loading="lazy"
-              decoding="async"
-            />
-          </motion.div>
+          <div className="work-devices">
+            <motion.div className="device-browser" style={{ y: browserY }}>
+              <div className="device-bar" aria-hidden="true">
+                <span className="device-dots">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                <span className="device-url">{project.domain}</span>
+              </div>
+              <img
+                src={desktop.src}
+                srcSet={desktop.srcSet}
+                sizes="(min-width: 960px) 520px, 80vw"
+                width={desktop.width}
+                height={desktop.height}
+                alt={desktop.alt}
+                loading="lazy"
+                decoding="async"
+                data-testid="work-shot"
+              />
+            </motion.div>
+            <motion.div className="device-phone" style={{ y: phoneY }}>
+              <img
+                src={phone.src}
+                srcSet={phone.srcSet}
+                sizes="(min-width: 960px) 170px, 28vw"
+                width={phone.width}
+                height={phone.height}
+                alt={phone.alt}
+                loading="lazy"
+                decoding="async"
+                data-testid="work-shot"
+              />
+            </motion.div>
+          </div>
         </div>
       </motion.article>
     </div>

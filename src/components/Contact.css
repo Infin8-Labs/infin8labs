@@ -335,39 +335,109 @@
   cursor: progress;
 }
 
-.spinner {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--btn-ink) 30%, transparent);
-  border-top-color: var(--btn-ink);
-  animation: spin 0.8s linear infinite;
+/* Sending: a light runs around a small ∞ inside the button. */
+.sending-loop {
+  width: 30px;
+  height: 15px;
+  overflow: visible;
 }
 
-@keyframes spin {
+.sending-loop path {
+  fill: none;
+  stroke: var(--btn-ink);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sending-track {
+  opacity: 0.28;
+}
+
+.sending-runner {
+  stroke-dasharray: 0.28 0.72;
+  animation: loop-run 1.1s linear infinite;
+}
+
+@keyframes loop-run {
   to {
-    transform: rotate(360deg);
+    stroke-dashoffset: -1;
   }
+}
+
+/* The card body animates its height between the form and the success view.
+   The negative margin and padding keep focus rings inside the clipped area. */
+.contact-card-body {
+  overflow: hidden;
+  margin: -8px;
+}
+
+.contact-card-measure {
+  padding: 8px;
 }
 
 /* ---------- Success ---------- */
 
 .contact-success {
+  --sent-comet: #effcfb;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
-  min-height: 420px;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  min-height: 440px;
   justify-content: center;
+  padding-block: 12px 20px;
   outline: none;
 }
 
-.success-mark {
-  width: 72px;
-  height: 72px;
+[data-theme='light'] .contact-success {
+  --sent-comet: var(--teal);
+}
+
+.sent-mark {
+  width: min(300px, 100%);
+  height: auto;
+  margin-bottom: 4px;
+  overflow: visible;
+}
+
+.sent-loop,
+.sent-comet {
+  fill: none;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sent-comet {
+  stroke: var(--sent-comet);
+  stroke-width: 4;
+  filter: drop-shadow(0 0 5px var(--teal));
+}
+
+.sent-ring {
   fill: none;
   stroke: var(--kelp);
-  stroke-width: 3;
+  stroke-width: 1.5;
+}
+
+.sent-bit {
+  fill: var(--teal);
+}
+
+.sent-bit.is-kelp {
+  fill: var(--kelp);
+}
+
+.sent-badge {
+  fill: var(--kelp);
+}
+
+.sent-check {
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 3.6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -381,8 +451,13 @@
 
 .contact-success p {
   color: var(--ink-2);
-  max-width: 44ch;
+  max-width: 40ch;
   overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.contact-success .btn {
+  margin-top: 6px;
 }
 
 .contact-success strong {
