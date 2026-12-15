@@ -1,177 +1,197 @@
-import { useState, useEffect } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Check, Plus } from 'lucide-react';
+import { services, type Service } from '../data/site';
+import { requestService } from '../lib/scroll';
+import { useIsDesktop } from '../lib/useMediaQuery';
+import SectionHead from './ui/SectionHead';
 import './Services.css';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Code, Aperture, Headphones, BookOpen, Sparkles, DollarSign, PenTool, Users } from 'lucide-react';
 
-const services = [
-  {
-    title: "Project Development",
-    description: "End-to-end software solutions — from custom web applications and enterprise portals to intelligent web scraping and automation tools built for scale.",
-    icon: <Code size={24} />,
-    color: "violet"
-  },
-  {
-    title: "OpenAI & Emerging Tech",
-    description: "Hands-on courses and production integration of cutting-edge AI — ChatGPT, Gemini, Agentic workflows, and custom LLM-powered automation pipelines.",
-    icon: <Sparkles size={24} />,
-    color: "magenta"
-  },
-  {
-    title: "Snap On Wheels",
-    description: "A fully automated photo booth platform for events, college fests, and corporate gatherings — complete with instant prints, digital sharing, and branded overlays.",
-    icon: <Aperture size={24} />,
-    color: "orange"
-  },
-  {
-    title: "Comprehensive Training",
-    description: "Industry-aligned courses on Python, Java, HTML, and modern frameworks like Django, Spring Boot, and REST APIs — designed for career-ready skill building.",
-    icon: <BookOpen size={24} />,
-    color: "coral"
-  },
-  {
-    title: "Finance & Tally",
-    description: "Professional bookkeeping, GST filing, income tax returns, and expert training on Tally, Excel, and other essential financial management tools.",
-    icon: <DollarSign size={24} />,
-    color: "violet"
-  },
-  {
-    title: "Customer Support",
-    description: "Responsive, around-the-clock technical support and dedicated assistance to resolve queries, troubleshoot issues, and ensure seamless operations.",
-    icon: <Headphones size={24} />,
-    color: "magenta"
-  },
-  {
-    title: "Creative Multimedia",
-    description: "Premium content creation, professional video production, motion graphics, and modern website design that elevates your brand's digital presence.",
-    icon: <PenTool size={24} />,
-    color: "orange"
-  },
-  {
-    title: "Collaborative Culture",
-    description: "A supportive ecosystem that fosters creativity, cross-functional innovation, and long-term partnerships — empowering teams to deliver their best work.",
-    icon: <Users size={24} />,
-    color: "coral"
-  }
-];
+const ease = [0.16, 1, 0.3, 1] as const;
 
-// Generate unique float parameters per card index
-const getFloatParams = (i: number) => ({
-  yAmplitude: 6 + (i % 3) * 2,
-  yOffset: 3 + (i % 3),
-  rotAmplitude: 0.5 + (i % 4) * 0.3,
-  yDuration: 4 + (i % 3) * 0.7,
-  rotDuration: 5 + (i % 4) * 0.5,
-});
+function ServiceDetail({ service }: { service: Service }) {
+  const Icon = service.icon;
+  return (
+    <div className="svc-detail">
+      <Icon className="svc-watermark" aria-hidden="true" strokeWidth={1} />
+      <div className="svc-detail-head">
+        <span className="svc-detail-icon" aria-hidden="true">
+          <Icon size={26} strokeWidth={1.75} />
+        </span>
+        <h3 className="svc-detail-title">{service.title}</h3>
+      </div>
+      <p className="svc-detail-desc">{service.description}</p>
 
-export default function Services() {
-  const [isMobile, setIsMobile] = useState(false);
-  const [showAll, setShowAll] = useState(false);
-  const [bursting, setBursting] = useState(false);
+      <div className="svc-detail-cols">
+        <div>
+          <h4 className="svc-sub">What’s included</h4>
+          <ul className="svc-includes">
+            {service.includes.map((item) => (
+              <li key={item}>
+                <Check size={16} strokeWidth={2.25} aria-hidden="true" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h4 className="svc-sub">Tools</h4>
+          <ul className="svc-tools">
+            {service.tools.map((tool) => (
+              <li key={tool} className="tag">
+                {tool}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
 
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth <= 810);
-    };
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
+      <button type="button" className="btn btn-primary btn-sm svc-cta" onClick={() => requestService(service.title)}>
+        Ask about this service
+      </button>
+    </div>
+  );
+}
 
-  const initialCount = isMobile ? 2 : 6;
-  const displayedServices = !showAll ? services.slice(0, initialCount) : services;
+function ServiceTabs() {
+  const [activeId, setActiveId] = useState(services[0].id);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const active = services.find((s) => s.id === activeId) ?? services[0];
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const index = services.findIndex((s) => s.id === activeId);
+    let next: number;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = (index + 1) % services.length;
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') next = (index - 1 + services.length) % services.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = services.length - 1;
+    else return;
+    e.preventDefault();
+    setActiveId(services[next].id);
+    tabRefs.current[next]?.focus();
+  };
 
   return (
-    <section id="services" className="services section-padding">
-      <div className="container">
-        <div className="section-header">
-          <h2 className="display-xl">What we do</h2>
-          <p className="subhead">End-to-end services powered by cutting edge technology.</p>
-        </div>
-        
-        <div className="services-grid">
-          <AnimatePresence>
-            {displayedServices.map((svc, index) => {
-              const fp = getFloatParams(index);
-              return (
-                <motion.div
-                  key={svc.title}
-                  initial={{ opacity: 0, y: 30, scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0, scale: 1, height: 'auto' }}
-                  exit={{ opacity: 0, scale: 0.9, height: 0, padding: 0, margin: 0, overflow: 'hidden', transition: { duration: 0.4 } }}
-                  transition={{ duration: 0.4, delay: index * 0.05 }}
-                >
-                  <motion.div
-                    className={`service-card ${svc.color !== 'surface' ? 'gradient-spotlight-' + svc.color : 'surface-card'}`}
-                    drag={!isMobile}
-                    dragConstraints={{ top: -25, bottom: 25, left: -25, right: 25 }}
-                    dragElastic={0.15}
-                    dragTransition={{ bounceStiffness: 200, bounceDamping: 15 }}
-                    whileHover={{ scale: 1.04, transition: { type: "spring", stiffness: 300, damping: 20 } }}
-                    whileDrag={{ scale: 1.07, boxShadow: "0 25px 60px rgba(0,0,0,0.35)", transition: { type: "spring" } }}
-                    animate={{
-                      y: [0, -fp.yAmplitude, 0, fp.yOffset, 0],
-                      rotate: [0, fp.rotAmplitude, 0, -fp.rotAmplitude, 0],
-                    }}
-                    transition={{
-                      y: { duration: fp.yDuration, repeat: Infinity, ease: "easeInOut" },
-                      rotate: { duration: fp.rotDuration, repeat: Infinity, ease: "easeInOut" },
-                    }}
-                    style={{ cursor: 'grab' }}
-                  >
-                    <div className="service-icon">{svc.icon}</div>
-                    <h3 className="headline">{svc.title}</h3>
-                    <p className="body-regular">{svc.description}</p>
-                  </motion.div>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
-        </div>
-
-        {services.length > initialCount && (
-          <div className="projects-action" style={{ display: 'flex', justifyContent: 'center', marginTop: 'var(--spacing-xl)' }}>
-            <motion.div 
-              className="glowing-button-wrapper"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.3 }}
+    <div className="svc-tabs">
+      <div className="svc-list" role="tablist" aria-label="Services" aria-orientation="vertical" onKeyDown={onKeyDown}>
+        {services.map((s, i) => {
+          const selected = s.id === activeId;
+          const Icon = s.icon;
+          return (
+            <button
+              key={s.id}
+              ref={(el) => {
+                tabRefs.current[i] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`svc-tab-${s.id}`}
+              aria-selected={selected}
+              aria-controls="svc-panel"
+              tabIndex={selected ? 0 : -1}
+              className="svc-tab"
+              onClick={() => setActiveId(s.id)}
             >
-              <div className={`glowing-backdrop ${bursting ? 'burst' : ''}`}></div>
-              <button 
-                type="button"
-                className="button-primary glowing-button"
-                style={{ cursor: 'pointer', fontFamily: 'var(--font-body)', fontSize: '15px' }}
-                onClick={(e) => {
-                  e.preventDefault();
-                  setBursting(true);
-                  setTimeout(() => setBursting(false), 800);
+              {selected ? (
+                <motion.span layoutId="svc-indicator" className="svc-tab-bg" transition={{ type: 'spring', stiffness: 400, damping: 36 }} />
+              ) : null}
+              <span className="svc-tab-icon" aria-hidden="true">
+                <Icon size={19} strokeWidth={1.9} />
+              </span>
+              <span className="svc-tab-text">
+                <span className="svc-tab-title">{s.title}</span>
+                <span className="svc-tab-short">{s.short}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
 
-                  if (!showAll) {
-                    setShowAll(true);
-                    setTimeout(() => {
-                      window.scrollBy({ top: 400, behavior: 'smooth' });
-                    }, 100);
-                  } else {
-                    const lenisWindow = window as unknown as { __lenis?: { scrollTo: (target: string, options?: object) => void } };
-                    if (lenisWindow.__lenis) {
-                      lenisWindow.__lenis.scrollTo('#services', { offset: -80, duration: 1.5 });
-                    } else {
-                      const section = document.getElementById('services');
-                      if (section) {
-                        const top = section.getBoundingClientRect().top + window.scrollY - 80;
-                        window.scrollTo({ top, behavior: 'smooth' });
-                      }
-                    }
-                    setShowAll(false);
-                  }
-                }}
+      <div className="svc-panel" role="tabpanel" id="svc-panel" aria-labelledby={`svc-tab-${active.id}`}>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={active.id}
+            initial={{ opacity: 0, y: 18, filter: 'blur(6px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            exit={{ opacity: 0, y: -10, filter: 'blur(4px)' }}
+            transition={{ duration: 0.4, ease }}
+          >
+            <ServiceDetail service={active} />
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
+
+function ServiceAccordion() {
+  const [openId, setOpenId] = useState<string | null>(services[0].id);
+
+  return (
+    <ul className="svc-acc">
+      {services.map((s) => {
+        const open = openId === s.id;
+        const Icon = s.icon;
+        return (
+          <li key={s.id} className={`svc-acc-item ${open ? 'is-open' : ''}`}>
+            <h3 className="svc-acc-heading">
+              <button
+                type="button"
+                className="svc-acc-btn"
+                id={`svc-acc-btn-${s.id}`}
+                aria-expanded={open}
+                aria-controls={`svc-acc-${s.id}`}
+                onClick={() => setOpenId(open ? null : s.id)}
               >
-                {showAll ? "View Less" : "View More"}
+                <span className="svc-tab-icon" aria-hidden="true">
+                  <Icon size={19} strokeWidth={1.9} />
+                </span>
+                <span className="svc-tab-text">
+                  <span className="svc-tab-title">{s.title}</span>
+                  <span className="svc-tab-short">{s.short}</span>
+                </span>
+                <span className="svc-acc-sign" aria-hidden="true">
+                  <Plus size={18} />
+                </span>
               </button>
-            </motion.div>
-          </div>
-        )}
+            </h3>
+            <AnimatePresence initial={false}>
+              {open ? (
+                <motion.div
+                  id={`svc-acc-${s.id}`}
+                  role="region"
+                  aria-labelledby={`svc-acc-btn-${s.id}`}
+                  className="svc-acc-panel"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.45, ease }}
+                >
+                  <div className="svc-acc-inner">
+                    <ServiceDetail service={s} />
+                  </div>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export default function Services() {
+  const isDesktop = useIsDesktop();
+
+  return (
+    <section id="services" className="section services" aria-labelledby="services-title">
+      <div className="container">
+        <SectionHead
+          id="services"
+          title="What we do"
+          intro="Everything under one roof: the people who design your product also build it, run it and look after it."
+        />
+        {isDesktop ? <ServiceTabs /> : <ServiceAccordion />}
       </div>
     </section>
   );

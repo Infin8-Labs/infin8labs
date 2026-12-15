@@ -1,73 +1,45 @@
-# React + TypeScript + Vite
+# Infin8 Labs website
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The marketing site for Infin8 Labs, a software, data and AI studio in Hyderabad. It's a single-page React app with a small Express API that sends contact-form emails.
 
-Currently, two official plugins are available:
+## Run it locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm start      # contact-form API on http://localhost:5000
+npm run dev    # site on http://localhost:5173 (proxies /api to port 5000)
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+The API needs these values in `.env` (or in Vercel's environment settings):
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+| Variable       | What it is                                   |
+| -------------- | -------------------------------------------- |
+| `SMTP_USER`    | Gmail address the emails are sent from       |
+| `SMTP_PASS`    | Gmail app password for that address          |
+| `SMTP_SEND_TO` | Inbox that receives new enquiries            |
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Without them, the form shows "The email service isn't configured yet" instead of sending.
+
+## Change the content
+
+Nearly all copy lives in [`src/data/site.ts`](src/data/site.ts): contact details, services, live projects, the lab and roadmap, clients, the process steps and the team.
+
+- To mark a roadmap item or social profile as live, give it an `href`. Anything with `href: null` shows a "Coming soon" badge instead of a link.
+- Project and team images live in `src/assets/images/` as WebP, in two sizes each.
+
+## Check it
+
+```bash
+npm run lint
+npm run build
+npm test            # Playwright: desktop, Android, iPhone (WebKit), iPad and API
+npm run test:report # open the last test report
 ```
+
+The first test run needs the browsers: `npx playwright install chromium webkit`.
+
+The tests cover every section in both themes, 13 screen widths from 320px to 1920px, keyboard and screen-reader basics (axe), reduced motion, and the contact API's validation, spam trap and rate limit. They never send real email.
+
+## Deploy
+
+Vercel builds the site with `npm run build` and serves the API from `api/index.js` (see `vercel.json`).

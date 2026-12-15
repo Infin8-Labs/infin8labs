@@ -1,79 +1,75 @@
 import { useEffect } from 'react';
 import Lenis from 'lenis';
-import Navbar from './components/Navbar';
+import { MotionConfig } from 'framer-motion';
+import Nav from './components/Nav';
 import Hero from './components/Hero';
+import ToolsBand from './components/ToolsBand';
 import Services from './components/Services';
-import Projects from './components/Projects';
+import Work from './components/Work';
+import Lab from './components/Lab';
 import Clients from './components/Clients';
+import Process from './components/Process';
 import Team from './components/Team';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
+import { registerLenis, scrollToId } from './lib/scroll';
 
-function App() {
+export default function App() {
   useEffect(() => {
-    const lenis = new Lenis({
-      lerp: 0.05,
-      smoothWheel: true,
-    });
-    
-    // Expose lenis globally so components can trigger smooth scrolls
-    const lenisWindow = window as unknown as { __lenis?: typeof lenis };
-    lenisWindow.__lenis = lenis;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let lenis: Lenis | null = null;
 
-    function raf(time: number) {
-      lenis.raf(time);
-      requestAnimationFrame(raf);
+    if (!reduced) {
+      lenis = new Lenis({ autoRaf: true, lerp: 0.11, wheelMultiplier: 1 });
+      registerLenis(lenis);
     }
 
-    requestAnimationFrame(raf);
-
-    // Global click handler for anchor links
-    const handleAnchorClick = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      const anchor = target.closest('a');
-      if (anchor && anchor.getAttribute('href')?.startsWith('#')) {
-        const id = anchor.getAttribute('href');
-        if (id && id !== '#') {
-          e.preventDefault();
-          const el = document.querySelector(id);
-          if (el) {
-            const lenisWindow = window as unknown as { __lenis?: { scrollTo: (target: string, options?: object) => void } };
-            if (lenisWindow.__lenis) {
-              const distance = Math.abs(el.getBoundingClientRect().top);
-              // Calculate duration based on distance for consistent speed (approx 800px per 1.5s)
-              const duration = Math.max(1.5, Math.min(3.5, distance / 600));
-              lenisWindow.__lenis.scrollTo(id, { offset: -80, duration });
-            } else {
-              const top = el.getBoundingClientRect().top + window.scrollY - 80;
-              window.scrollTo({ top, behavior: 'smooth' });
-            }
-          }
-        }
-      }
+    // Route every same-page link through one smooth scroll with a nav offset.
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const anchor = (e.target as HTMLElement | null)?.closest('a');
+      const href = anchor?.getAttribute('href');
+      if (!anchor || !href || !href.startsWith('#') || href.length < 2) return;
+      e.preventDefault();
+      const id = href.slice(1);
+      scrollToId(id);
+      history.replaceState(null, '', id === 'top' ? location.pathname : href);
     };
+    document.addEventListener('click', onClick);
 
-    document.addEventListener('click', handleAnchorClick);
+    // Honour a hash in the URL on first load.
+    const hash = location.hash.slice(1);
+    let raf = 0;
+    if (hash) {
+      raf = requestAnimationFrame(() => document.getElementById(hash)?.scrollIntoView());
+    }
 
     return () => {
-      document.removeEventListener('click', handleAnchorClick);
-      lenis.destroy();
+      cancelAnimationFrame(raf);
+      document.removeEventListener('click', onClick);
+      registerLenis(null);
+      lenis?.destroy();
     };
   }, []);
 
   return (
-    <div className="app">
-      <Navbar />
-      <main>
+    <MotionConfig reducedMotion="user">
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
+      <Nav />
+      <main id="main">
         <Hero />
+        <ToolsBand />
         <Services />
-        <Projects />
+        <Work />
+        <Lab />
         <Clients />
+        <Process />
         <Team />
         <Contact />
       </main>
       <Footer />
-    </div>
+    </MotionConfig>
   );
 }
-
-export default App;
