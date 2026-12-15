@@ -1,119 +1,59 @@
-import './Team.css';
 import { motion } from 'framer-motion';
-import { useState, useEffect } from 'react';
-
-import maheshImg from '/team_mahesh.png';
-import sumanthImg from '/team_sumanth.png';
-import srinivasImg from '/team_srinivas.png';
-import rajagopiiImg from '/team_raja.png';
-
-const team = [
-  {
-    name: "Mahesh Madduluri",
-    role: "Full Stack Developer & Data Engineer",
-    linkedin: "https://www.linkedin.com/in/mahesh-madduluri-8b0149317/",
-    bio: "Data Engineer specializing in Apache Spark, Databricks, Delta Lake, and AWS S3. Expert in designing medallion architecture pipelines, streaming ingestion systems, and full-stack web development.",
-    image: maheshImg
-  },
-  {
-    name: "Sumanth Madduluri",
-    role: "Full-Stack Developer & Data Engineer",
-    linkedin: "https://www.linkedin.com/in/sumanth-madduluri-a30b8b24b/",
-    bio: "Freelance Full-Stack Developer with deep expertise in front-end and back-end technologies. Skilled in digital marketing, brand strategy, client relations, and business development.",
-    image: sumanthImg
-  },
-  {
-    name: "Kammineni Srinivas",
-    role: "Java Full Stack Developer",
-    linkedin: "https://www.linkedin.com/in/kamminenisrinivas/",
-    bio: "Java Full Stack Developer with 2+ years of experience building scalable backend systems and intuitive frontend apps in AdTech and SaaS using Spring Boot, MySQL, Vue.js, and AWS.",
-    image: srinivasImg
-  },
-  {
-    name: "Raja Gopi Koilakuntla",
-    role: "Finance Consultant",
-    linkedin: "https://www.linkedin.com/in/raja-gopi-koilakunta-68a823218/",
-    bio: "Seasoned Finance professional with a strong foundation in Financial Planning & Analysis, financial reporting, strategic planning, and enterprise-level budgeting and forecasting.",
-    image: rajagopiiImg
-  }
-];
-
-const getFloatParams = (i: number) => ({
-  yAmp: 5 + (i % 3) * 1.5,
-  yOff: 3 + (i % 3),
-  rotAmp: 0.3 + (i % 4) * 0.2,
-  yDur: 5 + (i % 3) * 0.8,
-  rotDur: 6 + (i % 4) * 0.5,
-});
+import { ArrowUpRight } from 'lucide-react';
+import { team } from '../data/site';
+import SectionHead from './ui/SectionHead';
+import './Team.css';
 
 export default function Team() {
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth <= 810);
-    };
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
-
   return (
-    <section id="team" className="team section-padding">
+    <section id="team" className="section team" aria-labelledby="team-title">
       <div className="container">
-        <div className="section-header">
-          <h2 className="display-xl">Meet the Team</h2>
-          <p className="subhead">The engineers, designers, and strategists behind Infin8 Labs.</p>
-        </div>
-
-        <div className="team-grid">
-          {team.map((member, index) => {
-            const fp = getFloatParams(index);
-            return (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-              >
-                <motion.div
-                  className="team-card"
-                  drag={!isMobile}
-                  dragConstraints={{ top: -20, bottom: 20, left: -20, right: 20 }}
-                  dragElastic={0.15}
-                  dragTransition={{ bounceStiffness: 200, bounceDamping: 15 }}
-                  whileHover={{ scale: 1.03, transition: { type: "spring", stiffness: 300, damping: 20 } }}
-                  whileDrag={{ scale: 1.05, boxShadow: "0 20px 60px rgba(0,0,0,0.35)", transition: { type: "spring" } }}
-                  animate={{
-                    y: [0, -fp.yAmp, 0, fp.yOff, 0],
-                    rotate: [0, fp.rotAmp, 0, -fp.rotAmp, 0],
-                  }}
-                  transition={{
-                    y: { duration: fp.yDur, repeat: Infinity, ease: "easeInOut" },
-                    rotate: { duration: fp.rotDur, repeat: Infinity, ease: "easeInOut" },
-                  }}
-                  style={{ cursor: 'grab' }}
-                >
-                  <div className="team-card-inner">
-                    <div className="team-image">
-                      <img src={member.image} alt={member.name} />
-                    </div>
-                    <div className="team-info">
-                      <h3 className="headline">{member.name}</h3>
-                      <span className="caption team-role">{member.role}</span>
-                      <p className="body-sm">{member.bio}</p>
-                      <a href={member.linkedin} target="_blank" rel="noreferrer" className="linkedin-link">
-                        LinkedIn Profile ↗
-                      </a>
-                    </div>
-                  </div>
-                </motion.div>
-              </motion.div>
-            );
-          })}
-        </div>
+        <SectionHead
+          id="team"
+          title="The people you’ll work with"
+          intro="Engineers, data specialists and a finance consultant. You talk to the people doing the work."
+        />
       </div>
+
+      {/* The reveal is observed on the screen-wide scroller, not the wider row inside it:
+          Safari never reports an element wider than the viewport as in view after a jump. */}
+      <motion.div className="team-scroller" initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.2 }}>
+        <motion.ul className="team-grid container" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.08 } } }}>
+          {team.map((m) => (
+            <motion.li
+              key={m.name}
+              className="team-card"
+              variants={{
+                hidden: { opacity: 0, y: 24 },
+                show: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.16, 1, 0.3, 1] } },
+              }}
+            >
+              <div className="team-photo">
+                <img
+                  src={m.image.src}
+                  srcSet={m.image.srcSet}
+                  sizes="(min-width: 1100px) 300px, (min-width: 700px) 45vw, 78vw"
+                  width={m.image.width}
+                  height={m.image.height}
+                  alt={m.image.alt}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <div className="team-body">
+                <h3 className="team-name">{m.name}</h3>
+                <p className="team-role">{m.role}</p>
+                <p className="team-bio">{m.bio}</p>
+                <a className="text-link team-link" href={m.linkedin} target="_blank" rel="noopener noreferrer">
+                  LinkedIn
+                  <ArrowUpRight size={15} aria-hidden="true" />
+                  <span className="visually-hidden"> profile of {m.name} (opens in a new tab)</span>
+                </a>
+              </div>
+            </motion.li>
+          ))}
+        </motion.ul>
+      </motion.div>
     </section>
   );
 }
