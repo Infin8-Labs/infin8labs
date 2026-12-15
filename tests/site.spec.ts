@@ -322,7 +322,7 @@ test.describe('Services', () => {
 /* ------------------------------------------------------------------ */
 
 test.describe('Work', () => {
-  test('every live project links out safely and its image loads', async ({ page }) => {
+  test('every live project links out safely and its screenshots load', async ({ page }) => {
     await page.goto('/');
     const cards = page.getByTestId('work-card');
     await expect(cards).toHaveCount(LIVE_PROJECTS.length);
@@ -335,10 +335,34 @@ test.describe('Work', () => {
       await expect(link).toHaveAttribute('target', '_blank');
       await expect(link).toHaveAttribute('rel', /noopener/);
 
-      const img = card.locator('img');
-      await img.scrollIntoViewIfNeeded();
-      await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
-      await expect(img).toHaveAttribute('alt', /.+/);
+      // A desktop screenshot in a browser frame, and the phone version beside it.
+      const shots = card.getByTestId('work-shot');
+      await expect(shots).toHaveCount(2);
+      await shots.first().scrollIntoViewIfNeeded();
+      for (const img of await shots.all()) {
+        await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+      }
+      await expect(shots.first()).toHaveAttribute('alt', /.{20,}/);
+      await expect(card.locator('.device-url')).toHaveText(p.domain);
+    }
+  });
+
+  test('the screenshots fit inside their card at this screen size', async ({ page }) => {
+    await page.goto('/');
+    for (const media of await page.locator('.work-media').all()) {
+      await media.scrollIntoViewIfNeeded();
+      const fits = await media.evaluate((m) => {
+        const box = m.getBoundingClientRect();
+        // Measure without the scroll parallax so only the layout is judged.
+        return [...m.querySelectorAll<HTMLElement>('.device-browser, .device-phone')].every((el) => {
+          const saved = el.style.transform;
+          el.style.transform = 'none';
+          const r = el.getBoundingClientRect();
+          el.style.transform = saved;
+          return r.left >= box.left - 1 && r.right <= box.right + 1 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
+        });
+      });
+      expect(fits).toBe(true);
     }
   });
 
@@ -494,10 +518,31 @@ test.describe('Contact', () => {
     await form.getByLabel('Phone').fill('+91 98765 43210');
     await form.getByLabel('Project details').fill('We need a booking website for our photo studio.');
     await form.getByRole('button', { name: 'Send message' }).click();
-    await expect(page.getByRole('button', { name: 'Sending…' })).toBeDisabled();
+    const sending = page.getByRole('button', { name: 'Sending…' });
+    await expect(sending).toBeDisabled();
+    await expect(sending.locator('.sending-loop')).toBeVisible();
 
     const success = page.getByRole('status').filter({ hasText: 'Message sent' });
     await expect(success).toBeVisible();
+    await expect(success).toBeFocused();
+
+    // The sent animation plays and lands on a tick in the middle of the ∞.
+    const mark = page.getByTestId('sent-mark');
+    await expect(mark).toBeVisible();
+    await expect(mark.locator('.sent-comet')).toHaveCount(1);
+    await expect
+      .poll(() => mark.locator('.sent-badge').evaluate((el) => el.getBoundingClientRect().width), { timeout: 4000 })
+      .toBeGreaterThan(20);
+    // Once it settles, the card has glided to the success view's own height.
+    await expect
+      .poll(async () => {
+        const [card, view] = await Promise.all([
+          page.locator('.contact-card-body').evaluate((el) => el.getBoundingClientRect().height),
+          page.locator('.contact-card-measure').evaluate((el) => el.getBoundingClientRect().height),
+        ]);
+        return Math.abs(card - view);
+      })
+      .toBeLessThan(2);
     await expect(success).toContainText('Thanks, Asha');
     await expect(success).toContainText('asha@example.com');
     expect(payload).toMatchObject({
@@ -509,7 +554,9 @@ test.describe('Contact', () => {
     });
 
     await page.getByRole('button', { name: 'Send another message' }).click();
-    await expect(page.locator('#contact form').getByLabel('Name')).toHaveValue('');
+    const name = page.locator('#contact form').getByLabel('Name');
+    await expect(name).toHaveValue('');
+    await expect(name).toBeFocused();
   });
 
   test('a server error explains what happened and offers email instead', async ({ page }) => {
@@ -597,5 +644,22 @@ test.describe('Reduced motion', () => {
     await scrollThroughPage(page);
     const word = page.locator('#services-title .reveal-word > span').first();
     await expect.poll(() => word.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).f)).toBe(0);
+  });
+
+  test('a sent message shows the finished state at once, without the burst', async ({ page }) => {
+    await page.route('**/api/contact', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ message: 'Message sent.' }) }),
+    );
+    await page.goto('/#contact');
+    const form = page.locator('#contact form');
+    await form.getByLabel('Name').fill('Asha');
+    await form.getByLabel('Email').fill('asha@example.com');
+    await form.getByLabel('Project details').fill('A small website for our clinic.');
+    await form.getByRole('button', { name: 'Send message' }).click();
+
+    const mark = page.getByTestId('sent-mark');
+    await expect(mark).toBeVisible();
+    await expect(mark.locator('.sent-comet, .sent-bit, .sent-ring')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Message sent' })).toHaveCSS('opacity', '1');
   });
 });

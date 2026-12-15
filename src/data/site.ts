@@ -17,12 +17,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import snapOnWheels640 from '../assets/images/work-snaponwheels-640.webp';
-import snapOnWheels1024 from '../assets/images/work-snaponwheels-1024.webp';
-import mm640 from '../assets/images/work-mm-640.webp';
-import mm1024 from '../assets/images/work-mm-1024.webp';
-import snapOnn800 from '../assets/images/work-snaponn-800.webp';
-import snapOnn1600 from '../assets/images/work-snaponn-1600.webp';
 import scrapeFlow640 from '../assets/images/lab-scrapeflow-640.webp';
 import scrapeFlow1024 from '../assets/images/lab-scrapeflow-1024.webp';
 import mahesh440 from '../assets/images/team-mahesh-440.webp';
@@ -204,9 +198,38 @@ export type Project = {
   highlights: string[];
   href: string | null;
   domain: string;
+  /** Glow colour behind the screenshots, taken from the project's own brand. */
   accent: string;
-  image: ResponsiveImage;
+  screens: { desktop: ResponsiveImage; phone: ResponsiveImage };
 };
+
+/*
+ * Screenshots of each live site, captured at 1440×900 (desktop) and
+ * 390×844 @2x (phone). Files: src/assets/images/work/<id>-desktop-<w>.webp
+ * and <id>-phone-<w>.webp. Re-capture them when a site changes.
+ */
+const shots = import.meta.glob<string>('../assets/images/work/*.webp', { eager: true, import: 'default' });
+const shot = (file: string) => shots[`../assets/images/work/${file}.webp`];
+
+function screens(id: string, desktopAlt: string, phoneAlt = '') {
+  return {
+    desktop: {
+      src: shot(`${id}-desktop-1440`),
+      srcSet: `${shot(`${id}-desktop-720`)} 720w, ${shot(`${id}-desktop-1440`)} 1440w`,
+      width: 1440,
+      height: 900,
+      alt: desktopAlt,
+    },
+    phone: {
+      src: shot(`${id}-phone-600`),
+      srcSet: `${shot(`${id}-phone-300`)} 300w, ${shot(`${id}-phone-600`)} 600w`,
+      width: 600,
+      height: 1298,
+      // Empty when the phone repeats the desktop page, so screen readers hear it once.
+      alt: phoneAlt,
+    },
+  };
+}
 
 export const projects: Project[] = [
   {
@@ -218,50 +241,63 @@ export const projects: Project[] = [
     highlights: ['Instant prints', 'Digital sharing', 'Branded overlays', 'Online booking'],
     href: 'https://snaponwheels.in/',
     domain: 'snaponwheels.in',
-    accent: '#E3B655',
-    image: {
-      src: snapOnWheels1024,
-      srcSet: `${snapOnWheels640} 640w, ${snapOnWheels1024} 1024w`,
-      width: 1024,
-      height: 1024,
-      alt: 'SnapOnWheels website showing photo booth packages and an event gallery',
-    },
+    accent: '#3BB8E6',
+    screens: screens('snaponwheels', 'SnapOnWheels home page: “Memory that never expires” beside a photo booth print strip'),
+  },
+  {
+    id: 'tenent',
+    name: 'Tenent',
+    category: 'PG and hostel finder',
+    description:
+      'A rental marketplace for PGs and hostels in Hyderabad. Students and new joiners compare real photos, rent per bed and every charge, then call the owner directly, with no brokers.',
+    highlights: ['Verified listings', 'Short stays from ₹250/day', 'Free owner listings', 'Telugu and Hindi'],
+    href: 'https://tenent.jntuhostelkhastalu.workers.dev/',
+    domain: 'tenent.jntuhostelkhastalu.workers.dev',
+    accent: '#22A06B',
+    screens: screens('tenent', 'Tenent home page: a PG search form beside a board of beds free today in each area'),
+  },
+  {
+    id: 'akshayaseva',
+    name: 'Akshayaseva',
+    category: 'Community food sharing',
+    description:
+      'A neighbourhood board for sharing surplus food and annadanam. People post notices on a live map and arrange pickups over chat, and students can ask a volunteer to be their exam scribe.',
+    highlights: ['Live area map', 'Pickup chat', 'NGO and donor alerts', 'Scribe support'],
+    href: 'https://akshayapatra.jntuhostelkhastalu.workers.dev/',
+    domain: 'akshayapatra.jntuhostelkhastalu.workers.dev',
+    accent: '#E5813A',
+    screens: screens(
+      'akshayaseva',
+      'Akshayaseva home page: “Share a meal. Support a neighbour.” with shortcuts to free meals, annadanam, NGOs and scribe support',
+    ),
   },
   {
     id: 'snaponn',
     name: 'SnapOnn',
-    category: 'Payment page',
+    category: 'Photo session booking',
     description:
-      'A secure checkout page that takes card, UPI and wallet payments in one place, built so customers can pay on the spot or online in a few taps.',
-    highlights: ['Card payments', 'UPI and wallets', 'Net banking', 'On-spot and online'],
+      'Online booking for SnapOnWheels’ studio. Customers choose a passport photo session with AI-assisted alignment and eight prints, then pay ₹99 by card or UPI in a few taps.',
+    highlights: ['Passport photo sessions', 'AI-assisted alignment', 'Card and UPI payments', 'On-spot printing'],
     href: 'https://snaponn.vercel.app/',
     domain: 'snaponn.vercel.app',
-    accent: '#6C8CFF',
-    image: {
-      src: snapOnn1600,
-      srcSet: `${snapOnn800} 800w, ${snapOnn1600} 1600w`,
-      width: 1600,
-      height: 816,
-      alt: 'SnapOnn payment page with card, UPI and other payment options',
-    },
+    accent: '#D4A72C',
+    screens: screens(
+      'snaponn',
+      'SnapOnn home page: “Capture Life’s Finest Moments” with a button to book a photo session',
+      'SnapOnn checkout on a phone: a ₹99 passport photo session, payable by card or UPI',
+    ),
   },
   {
     id: 'mm',
     name: 'MM Website',
-    category: 'Company portfolio',
+    category: 'Personal portfolio',
     description:
-      'A premium end-to-end portfolio for a software company, with interactive sections that walk visitors through its projects, process and services.',
-    highlights: ['Company portfolio', 'Interactive design', 'Case study pages', 'Responsive build'],
+      'A portfolio for a data engineer who also ships products: live and in-progress work, the full tech stack, experience, clients and team, with a quick-jump menu to any section.',
+    highlights: ['Live work tracker', 'Quick-jump menu', 'Dark and light themes', 'Responsive build'],
     href: 'https://mm-website-gules.vercel.app/',
     domain: 'mm-website-gules.vercel.app',
-    accent: '#E0408F',
-    image: {
-      src: mm1024,
-      srcSet: `${mm640} 640w, ${mm1024} 1024w`,
-      width: 1024,
-      height: 1024,
-      alt: 'MM Website portfolio home page with featured project cards',
-    },
+    accent: '#6D7CFF',
+    screens: screens('mm', 'Mahesh Madduluri’s portfolio home page: name, role and a portrait on a dark background'),
   },
 ];
 

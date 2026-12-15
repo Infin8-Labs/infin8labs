@@ -1,10 +1,122 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpRight, Check, CircleAlert, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { company, services } from '../data/site';
 import { SELECT_SERVICE_EVENT } from '../lib/scroll';
+import { useReducedMotionPref } from '../lib/useMediaQuery';
 import RevealText from './ui/RevealText';
 import './Contact.css';
+
+const EASE = [0.16, 1, 0.3, 1] as const;
+
+/** A Bernoulli lemniscate (the ∞ in the logo) as an SVG path, starting and ending at its crossing. */
+function lemniscate(cx: number, cy: number, a: number, steps = 120) {
+  let d = '';
+  for (let i = 0; i <= steps; i++) {
+    const t = Math.PI / 2 + (i / steps) * Math.PI * 2;
+    const s = Math.sin(t);
+    const c = Math.cos(t);
+    const k = 1 + s * s;
+    d += `${i ? 'L' : 'M'}${(cx + (a * c) / k).toFixed(2)} ${(cy + (a * s * c) / k).toFixed(2)}`;
+  }
+  return d;
+}
+
+const SENDING_LOOP = lemniscate(12, 6, 10.5, 72);
+const SENT_LOOP = lemniscate(140, 78, 108);
+
+// Squares that burst from the crossing when the message lands.
+const BURST = Array.from({ length: 14 }, (_, i) => {
+  const angle = (i / 14) * Math.PI * 2 + (i % 2 ? 0.2 : -0.08);
+  const dist = 50 + (i % 3) * 13;
+  return {
+    x: Math.cos(angle) * dist,
+    y: Math.sin(angle) * dist * 0.78,
+    size: i % 3 === 0 ? 5 : 3.5,
+    kelp: i % 2 === 0,
+    rotate: (i % 2 ? 1 : -1) * (90 + i * 12),
+  };
+});
+
+const LAND = 0.95; // when the travelling message reaches the centre
+
+/** The sent animation: the ∞ draws itself, a message runs along it and lands as a tick. */
+function SentMark({ still }: { still: boolean }) {
+  return (
+    <svg className="sent-mark" viewBox="0 0 280 156" aria-hidden="true" data-testid="sent-mark">
+      <defs>
+        <linearGradient id="sent-grad" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" style={{ stopColor: 'var(--teal)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--kelp)' }} />
+        </linearGradient>
+      </defs>
+
+      <motion.path
+        className="sent-loop"
+        d={SENT_LOOP}
+        stroke="url(#sent-grad)"
+        initial={still ? false : { pathLength: 0, opacity: 1 }}
+        animate={{ pathLength: 1, opacity: 0.3 }}
+        transition={{
+          pathLength: { duration: 0.85, delay: 0.1, ease: [0.65, 0, 0.35, 1] },
+          opacity: { duration: 0.6, delay: LAND + 0.1 },
+        }}
+      />
+
+      {still ? null : (
+        <>
+          <motion.path
+            className="sent-comet"
+            d={SENT_LOOP}
+            initial={{ pathLength: 0.12, pathOffset: 0, opacity: 0 }}
+            animate={{ pathOffset: 0.88, opacity: [0, 1, 1, 0] }}
+            transition={{
+              pathOffset: { duration: 0.85, delay: 0.1, ease: [0.65, 0, 0.35, 1] },
+              opacity: { duration: 0.9, delay: 0.1, times: [0, 0.1, 0.9, 1] },
+            }}
+          />
+          <motion.circle
+            className="sent-ring"
+            cx={140}
+            cy={78}
+            initial={{ r: 22, opacity: 0 }}
+            animate={{ r: 76, opacity: [0, 0.6, 0] }}
+            transition={{ duration: 0.9, delay: LAND, ease: 'easeOut' }}
+          />
+          {BURST.map((p, i) => (
+            <motion.rect
+              key={i}
+              className={p.kelp ? 'sent-bit is-kelp' : 'sent-bit'}
+              x={140 - p.size / 2}
+              y={78 - p.size / 2}
+              width={p.size}
+              height={p.size}
+              rx={0.8}
+              initial={{ x: 0, y: 0, opacity: 0, scale: 0.4, rotate: 0 }}
+              animate={{ x: p.x, y: p.y, opacity: [0, 1, 0], scale: [0.4, 1, 0.6], rotate: p.rotate }}
+              transition={{ duration: 1, delay: LAND + 0.03, ease: EASE }}
+            />
+          ))}
+        </>
+      )}
+
+      <motion.g
+        initial={still ? false : { scale: 0 }}
+        animate={{ scale: 1 }}
+        transition={{ type: 'spring', stiffness: 380, damping: 16, delay: LAND }}
+      >
+        <circle className="sent-badge" cx={140} cy={78} r={24} />
+        <motion.path
+          className="sent-check"
+          d="M128.5 78.5l8 8 15-16.5"
+          initial={still ? false : { pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 0.36, delay: LAND + 0.2, ease: 'easeOut' }}
+        />
+      </motion.g>
+    </svg>
+  );
+}
 
 type Field = 'name' | 'email' | 'phone' | 'message';
 type Errors = Partial<Record<Field, string>>;
@@ -42,6 +154,25 @@ export default function Contact() {
   const [sentTo, setSentTo] = useState({ name: '', email: '' });
   const formRef = useRef<HTMLFormElement>(null);
   const successRef = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotionPref();
+
+  // The card glides between the form's height and the success view's height
+  // instead of snapping. Small changes (an error line, resizing the textarea) follow at once.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [body, setBody] = useState<{ height: number | 'auto'; glide: boolean }>({ height: 'auto', glide: false });
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    let last = el.offsetHeight;
+    const ro = new ResizeObserver(() => {
+      const next = el.offsetHeight;
+      const glide = Math.abs(next - last) > 60;
+      last = next;
+      setBody({ height: next, glide });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   // "Ask about this service" buttons elsewhere on the page preselect a chip.
   useEffect(() => {
@@ -54,9 +185,20 @@ export default function Contact() {
     return () => window.removeEventListener(SELECT_SERVICE_EVENT, onSelect);
   }, [status]);
 
-  useEffect(() => {
-    if (status === 'sent') successRef.current?.focus({ preventScroll: true });
-  }, [status]);
+  // The form and the success view swap after an exit animation, so focus each one
+  // the moment it mounts: keyboard and screen reader users never land on the page body.
+  const returnToForm = useRef(false);
+  const successMounted = useCallback((el: HTMLDivElement | null) => {
+    successRef.current = el;
+    el?.focus({ preventScroll: true });
+  }, []);
+  const formMounted = useCallback((el: HTMLFormElement | null) => {
+    formRef.current = el;
+    if (el && returnToForm.current) {
+      returnToForm.current = false;
+      el.querySelector<HTMLElement>('[name="name"]')?.focus({ preventScroll: true });
+    }
+  }, []);
 
   const onChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const next = { ...form, [e.target.name]: e.target.value };
@@ -180,165 +322,185 @@ export default function Contact() {
         </div>
 
         <div className="contact-card">
-          <AnimatePresence mode="wait" initial={false}>
-            {status === 'sent' ? (
-              <motion.div
-                key="sent"
-                ref={successRef}
-                tabIndex={-1}
-                className="contact-success"
-                role="status"
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.98 }}
-                transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-              >
-                <svg className="success-mark" viewBox="0 0 64 64" aria-hidden="true">
-                  <motion.circle
-                    cx="32"
-                    cy="32"
-                    r="29"
-                    initial={{ pathLength: 0 }}
-                    animate={{ pathLength: 1 }}
-                    transition={{ duration: 0.7, ease: 'easeOut' }}
-                  />
-                  <motion.path
-                    d="M20 33.5l8 8 16-17"
-                    initial={{ pathLength: 0 }}
-                    animate={{ pathLength: 1 }}
-                    transition={{ duration: 0.45, delay: 0.55, ease: 'easeOut' }}
-                  />
-                </svg>
-                <h3>Message sent</h3>
-                <p>
-                  Thanks{sentTo.name ? `, ${sentTo.name}` : ''}. A confirmation is on its way to <strong>{sentTo.email}</strong>,
-                  and we’ll reply from {company.email}.
-                </p>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setStatus('idle')}>
-                  Send another message
-                </button>
-              </motion.div>
-            ) : (
-              <motion.form
-                key="form"
-                ref={formRef}
-                className="contact-form"
-                noValidate
-                onSubmit={onSubmit}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
-                aria-describedby={status === 'error' ? 'contact-server-error' : undefined}
-              >
-                <fieldset className="chips-field" disabled={status === 'sending'}>
-                  <legend>
-                    What do you need help with? <span className="optional">Optional</span>
-                  </legend>
-                  <div className="chips">
-                    {services.map((s) => {
-                      const on = selected.includes(s.title);
-                      return (
-                        <button
-                          key={s.id}
-                          type="button"
-                          className={`chip ${on ? 'is-on' : ''}`}
-                          aria-pressed={on}
-                          onClick={() => toggle(s.title)}
-                        >
-                          <span className="chip-check" aria-hidden="true">
-                            <Check size={13} strokeWidth={3} />
-                          </span>
-                          {s.title}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </fieldset>
-
-                <div className="field-row">
-                  <div className="field">
-                    <label htmlFor="contact-name">Name</label>
-                    <input type="text" autoComplete="name" placeholder="Your name" {...fieldProps('name')} />
-                    {errorText('name')}
-                  </div>
-                  <div className="field">
-                    <label htmlFor="contact-email">Email</label>
-                    <input
-                      type="email"
-                      autoComplete="email"
-                      inputMode="email"
-                      placeholder="you@company.com"
-                      {...fieldProps('email')}
-                    />
-                    {errorText('email')}
-                  </div>
-                </div>
-
-                <div className="field">
-                  <label htmlFor="contact-phone">
-                    Phone <span className="optional">Optional</span>
-                  </label>
-                  <input type="tel" autoComplete="tel" inputMode="tel" placeholder="+91 98765 43210" {...fieldProps('phone')} />
-                  {errorText('phone')}
-                </div>
-
-                <div className="field">
-                  <label htmlFor="contact-message">Project details</label>
-                  <textarea
-                    rows={5}
-                    placeholder="What are you building, who is it for, and when do you need it?"
-                    {...fieldProps('message')}
-                  />
-                  {errorText('message')}
-                </div>
-
-                {/* Spam trap: hidden from people, filled in by bots. */}
-                <div className="hp-field" aria-hidden="true">
-                  <label htmlFor="contact-website">Website</label>
-                  <input
-                    id="contact-website"
-                    type="text"
-                    name="website"
+          <motion.div
+            className="contact-card-body"
+            initial={false}
+            animate={{ height: body.height }}
+            transition={{ duration: body.glide && !reduce ? 0.6 : 0, ease: EASE }}
+          >
+            <div className="contact-card-measure" ref={bodyRef}>
+              <AnimatePresence mode="wait" initial={false}>
+                {status === 'sent' ? (
+                  <motion.div
+                    key="sent"
+                    ref={successMounted}
                     tabIndex={-1}
-                    autoComplete="off"
-                    value={form.website}
-                    onChange={onChange}
-                  />
-                </div>
-
-                <AnimatePresence initial={false}>
-                  {status === 'error' ? (
-                    <motion.p
-                      id="contact-server-error"
-                      className="form-error"
-                      role="alert"
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      exit={{ opacity: 0, height: 0 }}
+                    className="contact-success"
+                    role="status"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0, y: 10 }}
+                    transition={{ duration: 0.3 }}
+                  >
+                    <SentMark still={reduce} />
+                    <motion.h3
+                      initial={reduce ? false : { opacity: 0, y: 16, filter: 'blur(6px)' }}
+                      animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                      transition={{ duration: 0.6, delay: LAND + 0.15, ease: EASE }}
                     >
-                      <CircleAlert size={16} aria-hidden="true" />
-                      <span>
-                        Your message didn’t send. {serverError} Try again, or email us at{' '}
-                        <a href={`mailto:${company.email}`}>{company.email}</a>.
-                      </span>
+                      Message sent
+                    </motion.h3>
+                    <motion.p
+                      initial={reduce ? false : { opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.6, delay: LAND + 0.28, ease: EASE }}
+                    >
+                      Thanks{sentTo.name ? `, ${sentTo.name}` : ''}. A confirmation is on its way to <strong>{sentTo.email}</strong>,
+                      and we’ll reply from {company.email}.
                     </motion.p>
-                  ) : null}
-                </AnimatePresence>
+                    <motion.div
+                      initial={reduce ? false : { opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.5, delay: LAND + 0.42, ease: EASE }}
+                    >
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => {
+                          returnToForm.current = true;
+                          setStatus('idle');
+                        }}
+                      >
+                        Send another message
+                      </button>
+                    </motion.div>
+                  </motion.div>
+                ) : (
+                  <motion.form
+                    key="form"
+                    ref={formMounted}
+                    className="contact-form"
+                    noValidate
+                    onSubmit={onSubmit}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -12, filter: 'blur(4px)' }}
+                    transition={{ duration: 0.32, ease: EASE }}
+                    aria-describedby={status === 'error' ? 'contact-server-error' : undefined}
+                  >
+                    <fieldset className="chips-field" disabled={status === 'sending'}>
+                      <legend>
+                        What do you need help with? <span className="optional">Optional</span>
+                      </legend>
+                      <div className="chips">
+                        {services.map((s) => {
+                          const on = selected.includes(s.title);
+                          return (
+                            <button
+                              key={s.id}
+                              type="button"
+                              className={`chip ${on ? 'is-on' : ''}`}
+                              aria-pressed={on}
+                              onClick={() => toggle(s.title)}
+                            >
+                              <span className="chip-check" aria-hidden="true">
+                                <Check size={13} strokeWidth={3} />
+                              </span>
+                              {s.title}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
 
-                <button type="submit" className="btn btn-primary submit-btn" disabled={status === 'sending'}>
-                  {status === 'sending' ? (
-                    <>
-                      <span className="spinner" aria-hidden="true" />
-                      Sending…
-                    </>
-                  ) : (
-                    'Send message'
-                  )}
-                </button>
-              </motion.form>
-            )}
-          </AnimatePresence>
+                    <div className="field-row">
+                      <div className="field">
+                        <label htmlFor="contact-name">Name</label>
+                        <input type="text" autoComplete="name" placeholder="Your name" {...fieldProps('name')} />
+                        {errorText('name')}
+                      </div>
+                      <div className="field">
+                        <label htmlFor="contact-email">Email</label>
+                        <input
+                          type="email"
+                          autoComplete="email"
+                          inputMode="email"
+                          placeholder="you@company.com"
+                          {...fieldProps('email')}
+                        />
+                        {errorText('email')}
+                      </div>
+                    </div>
+
+                    <div className="field">
+                      <label htmlFor="contact-phone">
+                        Phone <span className="optional">Optional</span>
+                      </label>
+                      <input type="tel" autoComplete="tel" inputMode="tel" placeholder="+91 98765 43210" {...fieldProps('phone')} />
+                      {errorText('phone')}
+                    </div>
+
+                    <div className="field">
+                      <label htmlFor="contact-message">Project details</label>
+                      <textarea
+                        rows={5}
+                        placeholder="What are you building, who is it for, and when do you need it?"
+                        {...fieldProps('message')}
+                      />
+                      {errorText('message')}
+                    </div>
+
+                    {/* Spam trap: hidden from people, filled in by bots. */}
+                    <div className="hp-field" aria-hidden="true">
+                      <label htmlFor="contact-website">Website</label>
+                      <input
+                        id="contact-website"
+                        type="text"
+                        name="website"
+                        tabIndex={-1}
+                        autoComplete="off"
+                        value={form.website}
+                        onChange={onChange}
+                      />
+                    </div>
+
+                    <AnimatePresence initial={false}>
+                      {status === 'error' ? (
+                        <motion.p
+                          id="contact-server-error"
+                          className="form-error"
+                          role="alert"
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                        >
+                          <CircleAlert size={16} aria-hidden="true" />
+                          <span>
+                            Your message didn’t send. {serverError} Try again, or email us at{' '}
+                            <a href={`mailto:${company.email}`}>{company.email}</a>.
+                          </span>
+                        </motion.p>
+                      ) : null}
+                    </AnimatePresence>
+
+                    <button type="submit" className="btn btn-primary submit-btn" disabled={status === 'sending'}>
+                      {status === 'sending' ? (
+                        <>
+                          <svg className="sending-loop" viewBox="0 0 24 12" aria-hidden="true">
+                            <path className="sending-track" d={SENDING_LOOP} />
+                            <path className="sending-runner" d={SENDING_LOOP} pathLength={1} />
+                          </svg>
+                          Sending…
+                        </>
+                      ) : (
+                        'Send message'
+                      )}
+                    </button>
+                  </motion.form>
+                )}
+              </AnimatePresence>
+            </div>
+          </motion.div>
         </div>
       </div>
     </section>

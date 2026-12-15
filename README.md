@@ -10,7 +10,7 @@ npm start      # contact-form API on http://localhost:5000
 npm run dev    # site on http://localhost:5173 (proxies /api to port 5000)
 ```
 
-The API needs these values in `.env` (or in Vercel's environment settings):
+The API needs these values. Copy `.env.example` to `.env` for local work (`.env` is git-ignored, so it never gets committed), and set them in Vercel → Settings → Environment Variables for the live site:
 
 | Variable       | What it is                                   |
 | -------------- | -------------------------------------------- |
@@ -25,7 +25,8 @@ Without them, the form shows "The email service isn't configured yet" instead of
 Nearly all copy lives in [`src/data/site.ts`](src/data/site.ts): contact details, services, live projects, the lab and roadmap, clients, the process steps and the team.
 
 - To mark a roadmap item or social profile as live, give it an `href`. Anything with `href: null` shows a "Coming soon" badge instead of a link.
-- Project and team images live in `src/assets/images/` as WebP, in two sizes each.
+- Team and lab images live in `src/assets/images/` as WebP, in two sizes each.
+- Each live project shows real screenshots from `src/assets/images/work/`: `<id>-desktop-720/1440.webp` (captured at 1440×900) and `<id>-phone-300/600.webp` (390×844 at 2x). To add a project, add its entry to `projects` in `site.ts` and drop in those four files with the same `id`.
 
 ## Check it
 
